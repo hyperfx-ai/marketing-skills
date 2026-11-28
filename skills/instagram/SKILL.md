@@ -26,7 +26,7 @@ Complete skill for managing Instagram professional accounts through the Instagra
 - **Instagram integration connected** at [https://app.hyperfx.ai/apps](https://app.hyperfx.ai/apps) — this skill uses the **Instagram API with Instagram Login** (NOT the older Instagram Graph API via Facebook Login).
 - For organization posts to a company page, the connected account must have permission to post for that organization.
 
-If `instagram_current_user_get` is not found, the integration to connect is Instagram.
+If `instagram_get_user_profile` is not found, the integration to connect is Instagram.
 
 ### How to run the tools in this skill
 
@@ -44,120 +44,128 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 
 | Tool group | Tools |
 | --- | --- |
-| Account | `instagram_current_user_get`, `instagram_users_get` *(look up any public IG profile by username or ID — useful for researching commenters and DM contacts)* |
-| Publishing | `instagram_photo_containers_create`, `instagram_reel_containers_create`, `instagram_carousel_containers_create`, `instagram_container_status_check`, `instagram_media_publish`, `instagram_publishing_limits_check` |
-| Media library | `instagram_media_list`, `instagram_media_get`, `instagram_album_children_get`, `instagram_stories_list`, `instagram_tagged_media_get` |
-| Comments | `instagram_comments_list`, `instagram_comments_send`, `instagram_comments_reply`, `instagram_comments_hide`, `instagram_comments_delete`, `instagram_comments_toggle` |
-| Direct Messages | `instagram_conversations_list`, `instagram_conversation_messages_get`, `instagram_messages_get`, `instagram_messages_send`, `instagram_media_messages_send`, `instagram_post_messages_send`, `instagram_messages_react` |
-| Insights | `instagram_account_insights_get`, `instagram_media_insights_get` |
+| Account | `instagram_get_user_profile`, `instagram_get_scoped_user_profile` *(the profile of a person who messaged or commented, by their Instagram-scoped ID)* |
+| Publishing | `instagram_create_media_container`, `instagram_get_container_status`, `instagram_publish_media`, `instagram_get_publishing_limit` |
+| Media library | `instagram_list_media`, `instagram_get_media`, `instagram_list_media_children`, `instagram_list_stories`, `instagram_list_tagged_media`, `instagram_update_media` |
+| Comments | `instagram_list_media_comments`, `instagram_get_comment`, `instagram_list_comment_replies`, `instagram_create_comment`, `instagram_reply_to_comment`, `instagram_update_comment`, `instagram_delete_comment` |
+| Direct Messages | `instagram_list_conversations`, `instagram_get_conversation`, `instagram_get_message`, `instagram_send_message`, `instagram_upload_message_attachment` |
+| Messaging setup | `instagram_get_messenger_profile`, `instagram_set_messenger_profile`, `instagram_delete_messenger_profile`, `instagram_list_welcome_message_flows`, `instagram_save_welcome_message_flow`, `instagram_delete_welcome_message_flow` |
+| Webhooks | `instagram_list_webhook_subscriptions`, `instagram_subscribe_webhooks`, `instagram_delete_webhook_subscription` |
+| Insights | `instagram_get_account_insights`, `instagram_get_media_insights` |
+
+## How the arguments work
+
+- Each tool takes the IDs of its path as top-level arguments: `ig_media_id`, `ig_comment_id`, `ig_container_id`, `conversation_id`, `message_id`, `ig_scoped_id`.
+- Query values are strings. A list is one comma-separated string: `fields="id,caption,timestamp"`, `metric="reach,likes"`.
+- A write takes its values in `body`, an object: `instagram_create_comment(ig_media_id="...", body={"message": "Great post!"})`.
+- The connected account fills `ig_user_id`. Never pass it; a value you pass is replaced.
+- Every write and delete asks the user to approve it first. A read does not.
 
 ## Critical Rules
 
-> **CRITICAL**: This toolkit uses the **Instagram API with Instagram Login** (not the older Instagram Graph API via Facebook Login). Metric names and available fields differ from the older API. Always use the metric names documented in this skill.
+> **CRITICAL**: This toolkit uses the **Instagram API with Instagram Login** (not the older Instagram Graph API via Facebook Login), version v25.0. Metric names and available fields differ from the older API. Always use the metric names documented in this skill.
 
 > **CRITICAL**: The `engagement` metric does NOT exist in this API. Use individual metrics like `likes`, `comments`, `shares`, `total_interactions` instead.
 
 > **CRITICAL**: The `impressions` metric is NOT valid for account-level insights. Use `reach` or `views` instead.
 
-> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it. For video content, poll the container status until `FINISHED` before publishing.
+> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it. `instagram_publish_media` waits up to 90 seconds for the container to finish processing and refuses a container that failed.
 
 > **CRITICAL**: Instagram DM responses must be sent within 24 hours of the user's last message (standard messaging window). The Human Agent tag extends this to 7 days if approved.
 
-> **IMPORTANT**: Publishing rate limit is 100 API-published posts per 24-hour rolling window. Carousels count as 1 post. Always call `instagram_publishing_limits_check` before bulk publishing.
+> **IMPORTANT**: Publishing rate limit is 100 API-published posts per 24-hour rolling window. Carousels count as 1 post. Always call `instagram_get_publishing_limit` before bulk publishing.
 
-> **CRITICAL**: Do NOT use the `location_id` parameter on photo, reel, or carousel containers unless the user explicitly provides a verified Facebook Page ID. This integration uses Instagram Business Login which cannot look up or validate location IDs. Passing an invalid or guessed ID will cause a 400 error (`Param location_id is not a valid location page ID`). If a user asks for location tagging, explain that they need to provide their Facebook Page ID with location data.
+> **CRITICAL**: Do NOT send `location_id` on a container unless the user explicitly provides a verified Facebook Page ID. This integration uses Instagram Business Login, which cannot look up or validate location IDs. A guessed ID causes a 400 error (`Param location_id is not a valid location page ID`).
 
-> **CRITICAL**: When passing media URLs (`image_url`, `video_url`, `cover_url`, `media_url`) to any Instagram tool, use the URL **exactly as returned** by the source tool — most commonly the `url` field from `read_file` or `display_file`. Do NOT:
+> **CRITICAL**: When passing media URLs (`image_url`, `video_url`, `cover_url`, an attachment `url`) to any Instagram tool, use the URL **exactly as returned** by the source tool — most commonly the `url` field from `read_file` or `display_file`. Do NOT:
 > - Reconstruct or shorten the URL.
 > - Drop, change, or invent any query parameters (signatures, timestamps, etc.).
 > - Substitute a different host.
 > - Copy a URL from memory or transcribe it character-by-character — call `read_file` again instead.
 >
-> Hyper-hosted CDN URLs are automatically resized and re-signed for Meta when needed, so just hand them through verbatim. A single-character corruption in a presigned signature causes Meta to return a misleading `9004 / 2207052: Only photo or video can be accepted as media type` error.
-
-> **IMPORTANT**: Most tools act on the authenticated account automatically — you do NOT need to pass a `user_id`. The toolkit resolves it from the access token internally. Only call `instagram_current_user_get` when you actually need profile details (username, follower counts, etc.) to display to the user. Use `instagram_users_get(user_id=...)` only when looking up a *different* account.
+> Hyper-hosted CDN URLs on a container are automatically resized and re-signed for Meta when needed, so just hand them through verbatim. A single-character corruption in a presigned signature causes Meta to return a misleading `9004 / 2207052: Only photo or video can be accepted as media type` error.
 
 ## Phase 1: Account Lookup (optional)
 
 ### Get the connected account's profile
 
 ```python
-instagram_current_user_get()
+instagram_get_user_profile(
+    fields="user_id,username,name,account_type,profile_picture_url,followers_count,follows_count,media_count,biography,website",
+)
 ```
 
-Returns: `user_id`, `username`, `name`, `account_type`, `profile_picture_url`, `followers_count`, `follows_count`, `media_count`, `biography`, `website`.
-
-You do not need to thread the `user_id` into other tool calls — they resolve it automatically.
+Call it only when you need profile details to show the user; the other tools resolve the account themselves.
 
 ## Phase 2: Content Publishing
 
 ### Publishing workflow
 
-1. **Create a media container** (photo, reel, story, or carousel).
-2. **Check container status** (required for video / reels — poll until `FINISHED`).
-3. **Publish the container.**
-4. **Verify** by listing recent media.
+1. **Create a media container** (photo, reel, story, or carousel) with `instagram_create_media_container`.
+2. **Publish it** with `instagram_publish_media`. It waits for the container to finish processing.
+3. **Verify** by listing recent media.
+
+If the publish wait runs out on a long video, read `instagram_get_container_status(ig_container_id="<container_id>", fields="status_code")` once a minute until `status_code` is `FINISHED`, then publish again.
 
 ### Single photo post
 
 ```python
-instagram_photo_containers_create(
-    image_url="https://example.com/photo.jpg",   # Public JPEG URL, max 8MB
-    caption="Your caption here #hashtag",
-    alt_text="Accessibility description",
-)
-# Returns container ID
+instagram_create_media_container(body={
+    "image_url": "https://example.com/photo.jpg",   # Public JPEG URL, max 8MB
+    "caption": "Your caption here #hashtag",
+    "alt_text": "Accessibility description",
+})
+# Returns {"id": "<container_id>"}
 
-instagram_media_publish(
-    creation_id="<container_id>",
-)
+instagram_publish_media(body={"creation_id": "<container_id>"})
 ```
 
 ### Reel (short-form video)
 
 ```python
-instagram_reel_containers_create(
-    video_url="https://example.com/video.mp4",   # Public MP4/MOV, max 300MB, 3s-15min
-    caption="Reel caption #reels",
-    cover_url="https://example.com/cover.jpg",   # Optional cover image
-    share_to_feed=True,
-)
+instagram_create_media_container(body={
+    "media_type": "REELS",
+    "video_url": "https://example.com/video.mp4",   # Public MP4/MOV, max 300MB, 3s-15min
+    "caption": "Reel caption #reels",
+    "cover_url": "https://example.com/cover.jpg",   # Optional cover image
+    "share_to_feed": True,
+})
 
-# MUST poll status for video content
-instagram_container_status_check(container_id="<container_id>")
-# Wait until status_code == "FINISHED", poll once per minute, max 5 minutes
-
-instagram_media_publish(creation_id="<container_id>")
+instagram_publish_media(body={"creation_id": "<container_id>"})
 ```
 
 ### Story (24-hour expiry)
 
-> **Note:** Story *publishing* is not yet supported by this MCP integration. To read currently active stories use:
->
-> ```python
-> instagram_stories_list()
-> ```
->
-> If the user asks to post a story, inform them this capability is not yet available and suggest posting a Reel with `share_to_feed=True` as an alternative.
+```python
+instagram_create_media_container(body={
+    "media_type": "STORIES",
+    "image_url": "https://example.com/story.jpg",   # or "video_url" for a video story
+})
+
+instagram_publish_media(body={"creation_id": "<container_id>"})
+```
+
+Read the active stories with `instagram_list_stories(fields="id,media_type,media_url,timestamp")`.
 
 ### Carousel (2-10 items)
 
 ```python
-# Step 1: create child containers (each with is_carousel_item=True for photos)
-instagram_photo_containers_create(
-    image_url="https://example.com/photo1.jpg",
-    is_carousel_item=True,
-)
+# Step 1: create a child container for each image or video
+instagram_create_media_container(body={
+    "image_url": "https://example.com/photo1.jpg",
+    "is_carousel_item": True,
+})
 # Repeat for each image / video
 
-# Step 2: create the carousel container with child IDs
-instagram_carousel_containers_create(
-    children=["<child_id_1>", "<child_id_2>", "<child_id_3>"],
-    caption="Carousel caption",
-)
+# Step 2: create the carousel container with the child IDs, comma-separated
+instagram_create_media_container(body={
+    "media_type": "CAROUSEL",
+    "children": "<child_id_1>,<child_id_2>,<child_id_3>",
+    "caption": "Carousel caption",
+})
 
 # Step 3: publish
-instagram_media_publish(creation_id="<carousel_container_id>")
+instagram_publish_media(body={"creation_id": "<carousel_container_id>"})
 ```
 
 ### Content limits
@@ -176,84 +184,84 @@ instagram_media_publish(creation_id="<carousel_container_id>")
 ### Read comments
 
 ```python
-instagram_comments_list(media_id="<media_id>")
+instagram_list_media_comments(ig_media_id="<media_id>", fields="id,text,username,timestamp")
+instagram_list_comment_replies(ig_comment_id="<comment_id>", fields="id,text,username")
 ```
 
 ### Post a comment
 
 ```python
-instagram_comments_send(media_id="<media_id>", message="Great post!")
+instagram_create_comment(ig_media_id="<media_id>", body={"message": "Great post!"})
 ```
 
 ### Reply to a comment
 
 ```python
-instagram_comments_reply(comment_id="<comment_id>", message="Thanks!")
+instagram_reply_to_comment(ig_comment_id="<comment_id>", body={"message": "Thanks!"})
 ```
 
 ### Moderate comments
 
 ```python
-# Hide spam / inappropriate comments
-instagram_comments_hide(comment_id="<comment_id>", hide=True)
+# Hide spam / inappropriate comments (hide=False shows it again)
+instagram_update_comment(ig_comment_id="<comment_id>", body={"hide": True})
 
 # Delete a comment (only the media owner can delete)
-instagram_comments_delete(comment_id="<comment_id>")
+instagram_delete_comment(ig_comment_id="<comment_id>")
 
-# Toggle comments on / off for a post
-instagram_comments_toggle(media_id="<media_id>", comment_enabled=False)
+# Turn comments off / on for a post
+instagram_update_media(ig_media_id="<media_id>", body={"comment_enabled": False})
 ```
 
 ### Respond to mentions
 
-> **Note:** Mention-specific tools (`instagram_reply_to_mention`, `instagram_get_mentioned_media`, `instagram_get_mentioned_comment`) are not yet available in this MCP integration. Mentions appear as comments on your media — respond to them using `instagram_comments_reply` with the comment ID from `instagram_comments_list`.
+Mentions appear as comments on your media. Reply to them with `instagram_reply_to_comment`, using the comment ID from `instagram_list_media_comments`.
 
 ## Phase 4: Direct Messages (CRM)
 
 ### List conversations
 
 ```python
-instagram_conversations_list()
+instagram_list_conversations(platform="instagram")
 ```
 
 ### Read messages
 
 ```python
-# Get message IDs from a conversation
-instagram_conversation_messages_get(conversation_id="<conversation_id>")
+# Get the messages of a conversation
+instagram_get_conversation(conversation_id="<conversation_id>", fields="messages{id,from,message,created_time}")
 
-# Get full message details (only 20 most recent are queryable)
-instagram_messages_get(message_id="<message_id>")
+# Get one message (only the 20 most recent are queryable)
+instagram_get_message(message_id="<message_id>", fields="id,from,to,message,created_time")
 ```
 
 ### Send messages
 
 ```python
 # Text message
-instagram_messages_send(
-    recipient_id="<recipient_igsid>",   # From the message's 'from' field
-    text="Thanks for reaching out!",
-)
+instagram_send_message(body={
+    "recipient": {"id": "<recipient_igsid>"},   # From the message's 'from' field
+    "message": {"text": "Thanks for reaching out!"},
+})
 
-# Media attachment (image, video, audio, PDF)
-instagram_media_messages_send(
-    recipient_id="<recipient_igsid>",
-    media_type="image",                 # image, video, audio, or file
-    media_url="https://example.com/photo.jpg",
-)
+# Media attachment (image, video, audio, or file)
+instagram_send_message(body={
+    "recipient": {"id": "<recipient_igsid>"},
+    "message": {"attachment": {"type": "image", "payload": {"url": "https://example.com/photo.jpg"}}},
+})
 
-# Share a published post via DM
-instagram_post_messages_send(
-    recipient_id="<recipient_igsid>",
-    post_id="<media_id>",               # Must be your own post
-)
+# Share a published post via DM (must be your own post)
+instagram_send_message(body={
+    "recipient": {"id": "<recipient_igsid>"},
+    "message": {"attachment": {"type": "MEDIA_SHARE", "payload": {"id": "<media_id>"}}},
+})
 
 # React to a message
-instagram_messages_react(
-    recipient_id="<recipient_igsid>",
-    message_id="<message_id>",
-    reaction="love",
-)
+instagram_send_message(body={
+    "recipient": {"id": "<recipient_igsid>"},
+    "sender_action": "react",
+    "payload": {"message_id": "<message_id>", "reaction": "love"},
+})
 ```
 
 ### Messaging constraints
@@ -268,13 +276,13 @@ instagram_messages_react(
 ### Account-level insights
 
 ```python
-instagram_account_insights_get(
-    metric=["reach", "profile_views", "follower_count", "accounts_engaged", "total_interactions"],
+instagram_get_account_insights(
+    metric="reach,profile_views,follower_count,accounts_engaged,total_interactions",
     period="week",
 )
 ```
 
-> **Note:** Some metrics (`profile_views`, `total_interactions`, demographic metrics) require `instagram_business_manage_insights` permission and a **Business** account — they will be silently omitted for Creator accounts. If a metric is missing from the response, check the account type returned by `instagram_current_user_get`.
+> **Note:** Some metrics (`profile_views`, `total_interactions`, demographic metrics) require `instagram_business_manage_insights` permission and a **Business** account — they will be silently omitted for Creator accounts. If a metric is missing from the response, check the `account_type` that `instagram_get_user_profile` returns.
 
 **Valid account metrics:**
 
@@ -304,9 +312,9 @@ instagram_account_insights_get(
 ### Media-level insights
 
 ```python
-instagram_media_insights_get(
-    media_id="<media_id>",
-    metric=["reach", "likes", "comments", "saved", "shares", "total_interactions"],
+instagram_get_media_insights(
+    ig_media_id="<media_id>",
+    metric="reach,likes,comments,saved,shares,total_interactions",
 )
 ```
 
@@ -314,7 +322,7 @@ instagram_media_insights_get(
 - **Reel-only extras** (auto-stripped for non-Reels): `ig_reels_avg_watch_time`, `ig_reels_video_view_total_time`, `clips_replays_count`, `ig_reels_aggregated_all_plays_count`.
 - **Story-only metrics:** `reach`, `replies`, `follows`, `navigation`, `profile_visits`, `profile_activity`, `views`.
 
-> **Tip:** When unsure if media is a Reel, just use the common metrics. Reel-only metrics sent to non-Reel media will be auto-stripped by the server.
+> **Tip:** When unsure if media is a Reel, just use the common metrics. When Meta refuses Reel-only metrics on other media, the tool reads again without them.
 
 **Invalid media metrics:** `engagement`, `impressions`, `plays`, `saves` — for media use `saved` (not `saves`; `saves` is account-level only).
 
@@ -333,18 +341,18 @@ instagram_media_insights_get(
 ### Browse media library
 
 ```python
-# List recent posts (up to 10K)
-instagram_media_list(limit=25)
+# List recent posts
+instagram_list_media(fields="id,caption,media_type,permalink,timestamp,comments_count,like_count")
 
 # Get details of a specific post
-instagram_media_get(media_id="<media_id>")
+instagram_get_media(ig_media_id="<media_id>", fields="id,caption,media_type,media_url,permalink,timestamp")
 
 # Get carousel children
-instagram_album_children_get(media_id="<carousel_media_id>")
+instagram_list_media_children(ig_media_id="<carousel_media_id>", fields="id,media_type,media_url")
 
 # List active stories (24h window)
-instagram_stories_list()
+instagram_list_stories(fields="id,media_type,timestamp")
 
-# Get tagged media
-instagram_tagged_media_get()
+# Get media the account is tagged in
+instagram_list_tagged_media(fields="id,caption,permalink,username")
 ```
