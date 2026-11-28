@@ -56,7 +56,7 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 ## How the arguments work
 
 - Each tool takes the IDs of its path as top-level arguments: `ig_media_id`, `ig_comment_id`, `ig_container_id`, `conversation_id`, `message_id`, `ig_scoped_id`.
-- Query values are strings. A list is one comma-separated string: `fields="id,caption,timestamp"`, `metric="reach,likes"`.
+- Query values are strings. A list in a query is one comma-separated string: `fields="id,caption,timestamp"`, `metric="reach,likes"`.
 - A write takes its values in `body`, an object: `instagram_create_comment(ig_media_id="...", body={"message": "Great post!"})`.
 - The connected account fills `ig_user_id`. Never pass it; a value you pass is replaced.
 - Every write and delete asks the user to approve it first. A read does not.
@@ -157,10 +157,10 @@ instagram_create_media_container(body={
 })
 # Repeat for each image / video
 
-# Step 2: create the carousel container with the child IDs, comma-separated
+# Step 2: create the carousel container with the list of child IDs
 instagram_create_media_container(body={
     "media_type": "CAROUSEL",
-    "children": "<child_id_1>,<child_id_2>,<child_id_3>",
+    "children": ["<child_id_1>", "<child_id_2>", "<child_id_3>"],
     "caption": "Carousel caption",
 })
 
