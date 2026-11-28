@@ -88,13 +88,34 @@ Google's responsive display format assembles your assets into ads across the Dis
 
 ### Generating Display Ad Images
 
-Use `creative_concepts_generate` to pick a concept, then `ad_creatives_generate` with both Display shapes. It renders `1:1` and the landscape `1.91:1` (`1200x628`) from one concept, places the headline cleanly, and runs the quality checks:
+For square (`1:1`) and portrait (`4:5` for PMax) assets, call `images_generate` directly with `ratios`, `match_base=True`, and `design_id`. Describe the real product from `brand.screenshot.description` and keep in-image text minimal since Google renders headlines and descriptions natively:
+
+```python
+images_generate(
+    requests=[{
+        "prompt": (
+            "Clean Google Display ad visual for [company name]. "
+            "Realistic product shot of [actual product from brand.screenshot.description] "
+            "with strong contrast against the background. Match the brand palette from the references. "
+            "No fake CTA buttons or borders."
+        ),
+        "reference_images": [logo_file_id, screenshot_file_id],
+    }],
+    ratios=["1:1", "4:5"],
+    match_base=True,
+    design_id="Display Hero",
+    model="gpt-image-2.6-sunburst",
+)
+```
+
+For exact landscape Display `1.91:1` (`1200x628`) paired with `1:1`, use `ad_creatives_generate`:
 
 ```python
 pack = ad_creatives_generate(
     concept=chosen_concept,
     kind="image",
     placements=["1:1", "1.91:1"],
+    design_id="Display Hero",
     references=[
         {"file_id": logo_file_id, "role": "logo"},
         {"file_id": screenshot_file_id, "role": "style"},
@@ -103,25 +124,6 @@ pack = ad_creatives_generate(
 ```
 
 `1.91:1` is image-only; drop it for video.
-
-For a quick square image without the concept and overlay packaging, `images_generate` works with `ad_placements=["1:1"]`. Describe the real product from `brand.screenshot.description`:
-
-```python
-images_generate(
-    requests=[{
-        "prompt": (
-            "Display ad creative for [company name]. "
-            "Logo at top. Headline: '[headline]'. "
-            "Below: realistic product shot of [actual product from brand.screenshot.description]. "
-            "Match the brand style from the references."
-        ),
-        "reference_images": [logo_file_id, screenshot_file_id],
-    }],
-    ad_placements=["1:1"],
-)
-```
-
-`images_generate` does not produce `1.91:1`. A `16:9` image from it will be cropped on `1.91:1` placements, so use `ad_creatives_generate` for landscape Display.
 
 ## Performance Max
 
