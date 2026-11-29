@@ -76,7 +76,7 @@ Start with `model="auto"` for general runs, or name the exact model when quality
 | `flux-3-image` | Candid lifestyle and UGC-style photography from text (no references, no `match_base`) |
 | `seedream-4.5` | Product photography from text, detailed materials, and seeded runs (no references, no `match_base`) |
 
-`flux-3-image` and `seedream-4.5` accept text-only requests and cannot run `match_base=true` across multiple ratios. `flux-3-image` ignores `quality`. For GPT Image direct edits (`gpt-image-2.6-*` / `gpt-image-2.5-*` with `reference_images` and `match_base=false`), pass separate requests for multiple variants since the edit endpoint returns one image per request. [Image prompting](references/image-prompting.md)
+`flux-3-image` and `seedream-4.5` accept text-only requests and cannot run `match_base=true` across multiple ratios. `flux-3-image` ignores `quality`. [Image prompting](references/image-prompting.md)
 
 ## Branded / website ad creatives
 
