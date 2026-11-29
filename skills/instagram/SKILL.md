@@ -24,7 +24,6 @@ Complete skill for managing Instagram professional accounts through the Instagra
 
 - **Hyper MCP installed and connected.** [https://app.hyperfx.ai/mcp](https://app.hyperfx.ai/mcp)
 - **Instagram integration connected** at [https://app.hyperfx.ai/apps](https://app.hyperfx.ai/apps) — this skill uses the **Instagram API with Instagram Login** (NOT the older Instagram Graph API via Facebook Login).
-- For organization posts to a company page, the connected account must have permission to post for that organization.
 
 If `instagram_get_user_profile` is not found, the integration to connect is Instagram.
 
@@ -44,7 +43,7 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 
 | Tool group | Tools |
 | --- | --- |
-| Account | `instagram_get_user_profile`, `instagram_get_scoped_user_profile` *(the profile of a person who messaged or commented, by their Instagram-scoped ID)* |
+| Account | `instagram_get_user_profile`, `instagram_get_scoped_user_profile` *(the profile of a person who messaged or commented, by their Instagram-scoped ID; `fields` from `name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user`, all six when you pass none)* |
 | Publishing | `instagram_create_media_container`, `instagram_get_container_status`, `instagram_publish_media`, `instagram_get_publishing_limit` |
 | Media library | `instagram_list_media`, `instagram_get_media`, `instagram_list_media_children`, `instagram_list_stories`, `instagram_list_tagged_media`, `instagram_update_media` |
 | Comments | `instagram_list_media_comments`, `instagram_get_comment`, `instagram_list_comment_replies`, `instagram_create_comment`, `instagram_reply_to_comment`, `instagram_update_comment`, `instagram_delete_comment` |
@@ -279,8 +278,32 @@ instagram_send_message(body={
 
 ```python
 instagram_get_account_insights(
-    metric="reach,profile_views,follower_count,accounts_engaged,total_interactions",
-    period="week",
+    metric="reach,profile_views,accounts_engaged,total_interactions",
+    period="day",
+    metric_type="total_value",
+)
+```
+
+Most account metrics need `metric_type="total_value"`; `reach` and `follower_count` also take `metric_type="time_series"`. `breakdown` splits a `total_value` answer, for example by `media_product_type`, `follow_type` or `contact_button_type`:
+
+```python
+instagram_get_account_insights(
+    metric="views",
+    period="day",
+    metric_type="total_value",
+    breakdown="media_product_type",
+)
+```
+
+Demographic metrics take `period="lifetime"`, `metric_type="total_value"`, a `timeframe` (`this_week`, `this_month`, `last_14_days`, `last_30_days`, `last_90_days`, `prev_month`) and a `breakdown` of `age`, `city`, `country` or `gender`:
+
+```python
+instagram_get_account_insights(
+    metric="follower_demographics",
+    period="lifetime",
+    metric_type="total_value",
+    timeframe="last_30_days",
+    breakdown="country",
 )
 ```
 
@@ -302,7 +325,7 @@ instagram_get_account_insights(
 | Metric | Description |
 | --- | --- |
 | `reach` | Unique accounts that saw any content. |
-| `follower_count` | Total followers (lifetime period only). |
+| `follower_count` | Daily change in followers (`period="day"`). |
 | `website_clicks` | Clicks on the website link in the profile. |
 | `profile_views` | Profile page views. |
 | `online_followers` | Followers online at a given time. |
@@ -347,7 +370,7 @@ instagram_get_media_insights(
 | `week` | Weekly breakdown. |
 | `days_28` | 28-day breakdown. |
 | `month` | Monthly breakdown. |
-| `lifetime` | All time (required for `follower_count`). |
+| `lifetime` | All time (for demographic metrics and `online_followers`). |
 
 ## Phase 6: Media & Story Management
 
