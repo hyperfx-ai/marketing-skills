@@ -57,6 +57,8 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 
 - Each tool takes the IDs of its path as top-level arguments: `ig_media_id`, `ig_comment_id`, `ig_container_id`, `conversation_id`, `message_id`, `ig_scoped_id`.
 - Query values are strings. A list in a query is one comma-separated string: `fields="id,caption,timestamp"`, `metric="reach,likes"`.
+- Each list read takes `limit`, `after` and `before`: `instagram_list_media`, `instagram_list_stories`, `instagram_list_tagged_media`, `instagram_list_media_children`, `instagram_list_media_comments`, `instagram_list_comment_replies`, `instagram_list_conversations`. For the next page, pass `after` from `paging.cursors.after` of the last page; for the page before, pass `before` from `paging.cursors.before`. Read until the response has no `paging.next`.
+- `instagram_list_conversations` reads Instagram conversations; it sends `platform="instagram"` when you pass none.
 - A write takes its values in `body`, an object: `instagram_create_comment(ig_media_id="...", body={"message": "Great post!"})`.
 - The connected account fills `ig_user_id`. Never pass it; a value you pass is replaced.
 - Every write and delete asks the user to approve it first. A read does not.
@@ -279,6 +281,17 @@ instagram_send_message(body={
 instagram_get_account_insights(
     metric="reach,profile_views,follower_count,accounts_engaged,total_interactions",
     period="week",
+)
+```
+
+`instagram_get_account_insights` also takes `since` and `until`, as Unix timestamps, for a range of dates. It sends `period="day"` when you pass none:
+
+```python
+instagram_get_account_insights(
+    metric="reach,views",
+    period="day",
+    since="1764374400",
+    until="1764979200",
 )
 ```
 
