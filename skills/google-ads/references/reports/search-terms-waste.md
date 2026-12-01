@@ -25,12 +25,37 @@ For an ad-hoc report, use the typed tools:
   `status` is Google's value: `ADDED` is already a keyword, `EXCLUDED`
   is already a negative, `NONE` is neither.
 - `google_ads_search_term_proposals_get(customer_id, date_range,
-  campaign_ids, min_conversions_for_keyword, min_cost_micros_for_negative)`:
-  keyword and negative proposals from `NONE` terms. Each proposal sums
-  one term in one ad group and carries its source rows. It changes
-  nothing. Defaults: 2 conversions for a keyword; 0 conversions and
-  50,000,000 micros cost for a negative.
+  campaign_ids, min_conversions_for_keyword, min_cost_micros_for_negative,
+  never_add_terms, conversion_name_contains)`: keyword and negative
+  proposals from `NONE` terms. Each proposal is one term in one ad group
+  with its complete totals. It changes nothing. Defaults: 2 conversions
+  for a keyword; 0 conversions and 50,000,000 micros cost for a negative.
 - When `row_limit_reached` is true, narrow the dates or the campaigns.
+
+How to use the proposals:
+
+- `conversions` counts every event that the campaign bids on. For one
+  event, such as the first purchase, pass `conversion_name_contains`:
+  texts of the conversion action names, in any case. Then
+  `matched_conversions` decides a keyword, and also protects a term from
+  the negatives. Without it, `matched_conversions` is null and
+  `conversions` decides.
+- `matched_conversions` is the count of the one source that counted the
+  most, so an event that two sources report counts once. It is a lower
+  bound when app and web events are separate people.
+- A text that is in no conversion action name of the account is refused.
+  Read the names first: `SELECT conversion_action.name FROM
+  conversion_action` through `google_ads_gaql_query`.
+- A term that converts in any Search campaign in these dates is never a
+  negative, also when that campaign is outside `campaign_ids`.
+- A term that contains one of `never_add_terms` (any case) is never a
+  keyword proposal. It can still be a negative proposal.
+- When `row_limit_reached` is true and a list is empty, the list is
+  withheld. Do not report it as "no proposals". Use fewer days, or a
+  longer `conversion_name_contains` text. Fewer campaigns do not help:
+  the reads that protect a term cover every Search campaign.
+- Show each proposal with its clicks, cost and conversions. Add a keyword
+  only when the user asks.
 
 If these tools are not found, or for a refreshable dashboard, use the
 GAQL below through `google_ads_gaql_query`.
@@ -53,7 +78,7 @@ WHERE segments.date BETWEEN '{start}' AND '{end}'
 
 ## Before proposing negatives
 
-Read the negatives the account already has. Run each query through `google_ads_gaql_query`. Do this also for the negatives from `google_ads_search_term_proposals_get`: that tool does not read negative keyword lists.
+Read the negatives the account already has. Run each query through `google_ads_gaql_query`. Do this also for the negatives from `google_ads_search_term_proposals_get`: that tool removes each term that converts, but it does not read negative keyword lists.
 
 ```sql
 SELECT shared_set.id, shared_set.name, shared_set.type, shared_criterion.keyword.text, shared_criterion.keyword.match_type
