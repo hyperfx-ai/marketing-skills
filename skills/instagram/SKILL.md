@@ -60,7 +60,6 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 - `instagram_list_conversations` reads Instagram conversations; it sends `platform="instagram"` when you pass none.
 - A write takes its values in `body`, an object: `instagram_create_comment(ig_media_id="...", body={"message": "Great post!"})`.
 - The connected account fills `ig_user_id`. Never pass it; a value you pass is replaced.
-- Every write and delete asks the user to approve it first. A read does not.
 
 ## Critical Rules
 
