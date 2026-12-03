@@ -6,6 +6,7 @@ Report on existing Google Ads accounts using GAQL-backed data. Dashboards and da
 
 - Use `google_ads_gaql_query` as the canonical Google Ads data tool.
 - For Search reports, use the typed tools first: `google_ads_impression_share_get`, `google_ads_auction_insights_get`, `google_ads_search_terms_get` and `google_ads_search_term_proposals_get`. They return only Search campaigns. If one is not found, write the GAQL with `google_ads_gaql_query`.
+- To compare what Firebase, app analytics and the web reported for one event, use `google_ads_conversions_by_source_get`. `name_contains` holds texts of the conversion action names. It returns all campaign types. The counts are what Google attributed to its ads, not the totals of Firebase or the app analytics provider: tell the user that. Never add two sources of one event together.
 - When `google_ads_auction_insights_get` returns `error`, Google refused auction insights to the developer token of the connection. Tell the user that. Do not report it as "no competitors".
 - Written GAQL-backed reports are valid outputs. Build a dashboard or data app only when the user asks for one or when an interactive view materially improves the answer.
 - Call `google_ads_gaql_query(customer_id, query)`. Its description gives the GAQL rules. Select the account whose data the report needs.
@@ -28,6 +29,7 @@ Report on existing Google Ads accounts using GAQL-backed data. Dashboards and da
 | Why aren't conversions tracking right | [reports/conversion-tracking.md](reports/conversion-tracking.md) |
 | Conversions broken down by action / per stage | [reports/conversion-by-action.md](reports/conversion-by-action.md) |
 | Lead-gen / B2B multi-stage funnel | [reports/conversion-funnel.md](reports/conversion-funnel.md) |
+| One event compared across Firebase, app analytics and web | `google_ads_conversions_by_source_get` |
 | Where is spend going | [reports/budget-distribution.md](reports/budget-distribution.md) |
 | Wasteful search terms, or new keywords and negatives | [reports/search-terms-waste.md](reports/search-terms-waste.md) |
 | Search impression share, or share lost to budget or rank | `google_ads_impression_share_get` (`level` is `campaign` or `keyword`) |
