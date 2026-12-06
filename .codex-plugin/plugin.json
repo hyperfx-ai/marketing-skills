@@ -1,0 +1,7 @@
+{
+  "name": "hyper-marketing",
+  "version": "1.2.11",
+  "description": "Create, launch and optimize ads across 10+ ad platforms with AI agents. Includes over 200 integrations, built-in tools and expert marketing skills. Research competitors, generate and manage creatives, automate media buying, apply best practices and optimize performance.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}
