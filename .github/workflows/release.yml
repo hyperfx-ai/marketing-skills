@@ -39,11 +39,23 @@ jobs:
               plugin = json.load(handle)
           with open(".claude-plugin/marketplace.json", "r", encoding="utf-8") as handle:
               marketplace = json.load(handle)
+          with open(".codex-plugin/plugin.json", "r", encoding="utf-8") as handle:
+              codex_plugin = json.load(handle)
 
           name = plugin.get("name")
           version = str(plugin.get("version", "")).strip()
           if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version):
               print(f"Invalid .claude-plugin/plugin.json version: {version!r}", file=sys.stderr)
+              sys.exit(1)
+
+          codex_version = str(codex_plugin.get("version", "")).strip()
+          if codex_version != version:
+              print(
+                  "Version mismatch: "
+                  f".claude-plugin/plugin.json has {version}, "
+                  f".codex-plugin/plugin.json has {codex_version}",
+                  file=sys.stderr,
+              )
               sys.exit(1)
 
           matches = [
