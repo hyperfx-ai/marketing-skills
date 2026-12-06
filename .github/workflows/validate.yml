@@ -7,6 +7,8 @@ on:
       - ".claude-plugin/**"
       - ".codex-plugin/**"
       - ".agents/**"
+      - ".mcp.json"
+      - "assets/icon.png"
       - "README.md"
       - "AGENTS.md"
       - "CONTRIBUTING.md"
@@ -26,3 +28,102 @@ jobs:
         run: |
           chmod +x ./validate-skills.sh
           ./validate-skills.sh
+
+      - name: Validate plugin manifests
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import sys
+
+          def load_json(path: str):
+              with open(path, "r", encoding="utf-8") as handle:
+                  return json.load(handle)
+
+          plugin = load_json(".claude-plugin/plugin.json")
+          marketplace = load_json(".claude-plugin/marketplace.json")
+          codex_plugin = load_json(".codex-plugin/plugin.json")
+          codex_marketplace = load_json(".agents/plugins/marketplace.json")
+          load_json(".mcp.json")
+
+          name = str(plugin.get("name", "")).strip()
+          if not name:
+              print("Missing .claude-plugin/plugin.json name", file=sys.stderr)
+              sys.exit(1)
+
+          version = str(plugin.get("version", "")).strip()
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version):
+              print(f"Invalid .claude-plugin/plugin.json version: {version!r}", file=sys.stderr)
+              sys.exit(1)
+
+          if str(codex_plugin.get("name", "")).strip() != name:
+              print(
+                  f"Name mismatch: .claude-plugin/plugin.json has {name!r}, "
+                  f".codex-plugin/plugin.json has {codex_plugin.get('name')!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          codex_version = str(codex_plugin.get("version", "")).strip()
+          if codex_version != version:
+              print(
+                  "Version mismatch: "
+                  f".claude-plugin/plugin.json has {version}, "
+                  f".codex-plugin/plugin.json has {codex_version}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          claude_entries = marketplace.get("plugins", [])
+          if len(claude_entries) != 1 or claude_entries[0].get("name") != name:
+              print(
+                  f"Expected single .claude-plugin/marketplace.json entry for plugin {name!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          marketplace_version = str(claude_entries[0].get("version", "")).strip()
+          if marketplace_version != version:
+              print(
+                  "Version mismatch: "
+                  f".claude-plugin/plugin.json has {version}, "
+                  f".claude-plugin/marketplace.json has {marketplace_version}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          codex_matches = [
+              entry
+              for entry in codex_marketplace.get("plugins", [])
+              if entry.get("name") == name
+          ]
+          if len(codex_matches) != 1:
+              print(
+                  f"Expected single .agents/plugins/marketplace.json entry for plugin {name!r}, "
+                  f"found {len(codex_matches)}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          interface = codex_plugin.get("interface", {})
+          referenced_paths = [
+              (".codex-plugin/plugin.json#skills", codex_plugin.get("skills")),
+              (".codex-plugin/plugin.json#mcpServers", codex_plugin.get("mcpServers")),
+              (".codex-plugin/plugin.json#interface.composerIcon", interface.get("composerIcon")),
+              (".codex-plugin/plugin.json#interface.logo", interface.get("logo")),
+          ]
+          for entry in codex_marketplace.get("plugins", []):
+              source = entry.get("source", {})
+              if isinstance(source, dict) and source.get("source") == "local":
+                  referenced_paths.append(
+                      (f".agents/plugins/marketplace.json#plugins[{entry.get('name')}].source.path", source.get("path"))
+                  )
+
+          for label, rel_path in referenced_paths:
+              if not isinstance(rel_path, str) or not rel_path.strip():
+                  print(f"Missing path for {label}", file=sys.stderr)
+                  sys.exit(1)
+              if not os.path.exists(rel_path):
+                  print(f"Missing target for {label}: {rel_path!r}", file=sys.stderr)
+                  sys.exit(1)
+          PY

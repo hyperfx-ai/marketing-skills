@@ -155,6 +155,10 @@ npx skills add hyperfx-ai/marketing-skills -s seo-research -g
 /plugin marketplace add hyperfx-ai/marketing-skills
 /plugin install hyper-marketing@hyperfx-marketing-skills
 
+# Codex CLI plugin marketplace (installs skills + Hyper MCP)
+codex plugin marketplace add https://github.com/hyperfx-ai/marketing-skills
+codex plugin add hyper-marketing@hyperfx-marketing-skills
+
 # manual copy
 cp -r skills/google-ads ~/.claude/skills/         # Claude Code
 cp -r skills/google-ads ~/.agents/skills/         # Cursor / Codex / generic
@@ -171,8 +175,11 @@ git submodule add https://github.com/hyperfx-ai/marketing-skills.git .agents/mar
 marketing-skills/
 ├── .claude-plugin/plugin.json          # Claude Code plugin manifest
 ├── .claude-plugin/marketplace.json    # Claude Code plugin marketplace catalog
+├── .codex-plugin/plugin.json           # OpenAI Codex plugin manifest
+├── .agents/plugins/marketplace.json    # OpenAI Codex plugin marketplace catalog
 ├── .mcp.json                          # Hyper MCP server config (bundled with plugin)
-├── .github/workflows/validate.yml     # CI: validate-skills.sh on PRs
+├── .github/workflows/validate.yml     # CI: skill & manifest validation on PRs
+├── assets/icon.png                    # Codex plugin icon
 ├── skills/                             # one folder per skill
 │   ├── <skill>/SKILL.md
 │   └── <skill>/references/*.md         # progressive disclosure on larger skills
