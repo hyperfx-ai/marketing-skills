@@ -1,0 +1,20 @@
+{
+  "name": "hyperfx-marketing-skills",
+  "interface": {
+    "displayName": "Hyper Marketing Skills"
+  },
+  "plugins": [
+    {
+      "name": "hyper-marketing",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Marketing"
+    }
+  ]
+}
