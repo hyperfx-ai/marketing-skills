@@ -59,7 +59,7 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 
 > **CRITICAL**: The `impressions` metric is NOT valid for account-level insights. Use `reach` or `views` instead.
 
-> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it. For video content, poll the container status until `FINISHED` before publishing.
+> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it with the exact container ID. `instagram_media_publish` waits up to 90s for a video to finish processing. Never poll `instagram_container_status_check` in a loop.
 
 > **CRITICAL**: Instagram DM responses must be sent within 24 hours of the user's last message (standard messaging window). The Human Agent tag extends this to 7 days if approved.
 
@@ -94,8 +94,8 @@ You do not need to thread the `user_id` into other tool calls — they resolve i
 ### Publishing workflow
 
 1. **Create a media container** (photo, reel, story, or carousel).
-2. **Check container status** (required for video / reels — poll until `FINISHED`).
-3. **Publish the container.**
+2. **Publish the container** with its exact container ID; publish waits up to 90s for video processing.
+3. **If the video is still processing**, call `instagram_container_status_check(container_id=...)` once and end your turn. It waits up to 90s in the background and wakes you with the status: on `FINISHED`, publish; on `IN_PROGRESS`, call it again, at most 4 status checks in all, then report the post as unpublished with its container ID; on `ERROR` or `EXPIRED`, stop and report it.
 4. **Verify** by listing recent media.
 
 ### Single photo post
@@ -122,10 +122,6 @@ instagram_reel_containers_create(
     cover_url="https://example.com/cover.jpg",   # Optional cover image
     share_to_feed=True,
 )
-
-# MUST poll status for video content
-instagram_container_status_check(container_id="<container_id>")
-# Wait until status_code == "FINISHED", poll once per minute, max 5 minutes
 
 instagram_media_publish(creation_id="<container_id>")
 ```
