@@ -59,10 +59,10 @@ Some servers also list batch tools (`ads_change_batch_*`), keyword tools and `ad
    - `floor_cents`, `cap_cents`: the lowest and highest amount allowed.
    - `max_change_percent`: the biggest single move.
    - `cooldown_minutes`, `max_changes_per_day`: how often the target may change.
-3. Show the staged diff: object, from, to, and any guardrail note.
+3. Show the staged diff: object, from, to, and any guardrail note. The response holds the change with `status: "staged"`, its `id`, and `before` and `after` values.
 4. On the user's yes, call `ads_change_confirm` with the `change_id`. If the target changed since staging, confirm refuses (409). Call `ads_change_restage`, show the new diff, and ask again.
-5. If the user wants a different amount, call `ads_change_update` on the staged change instead of staging a new one.
-6. Report the applied value from the response.
+5. If the user wants a different amount, call `ads_change_update` on the staged change instead of staging a new one. The guardrails stay with the change: an amount outside them is refused (for example "Moving 1000 to 1300 is more than 25%").
+6. Report the applied value from the response (`status: "applied"`, `applied` values).
 
 The platform keeps its own minimums. A change below the minimum is refused before anything is sent. The error names the floor (for example, a Snapchat ad squad floor, or a Reddit ad group floor).
 

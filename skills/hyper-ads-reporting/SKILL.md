@@ -11,7 +11,7 @@ short_description: Read accounts, structure and performance across every connect
 
 Read-only work on connected ad accounts. Nothing in this skill changes an account.
 
-One set of tools covers every platform. Each call takes `platform` (`meta`, `google`, `tiktok`, `snapchat`, `reddit`, `x`, `pinterest`, `linkedin`, `apple`, `nextdoor`) and `account_id`. A platform that has no connection in the workspace answers with a clear "no connection" error. Tell the user to connect it in Hyper.
+One set of tools covers every platform. Each call takes `platform` (for example `meta`, `google`, `tiktok`, `snapchat`, `reddit`, `x`; the tool's `platform` list shows every platform the server has) and `account_id`. A platform that has no connection in the workspace answers with a clear "no connection" error. Tell the user to connect it in Hyper.
 
 ## Requirements
 
@@ -57,15 +57,21 @@ One set of tools covers every platform. Each call takes `platform` (`meta`, `goo
 
 ### 2. Read the structure
 
-- Start with `ads_tree_get` and a small `limit`. Follow `next_cursor` only when the user needs more.
+- Start with `ads_tree_get` and a small `limit` (at most 25 campaigns a page). Follow `next_cursor` only when the user needs more.
 - Filter with `statuses: ["ACTIVE"]` or `["PAUSED"]`. Hyper uses these two words on every platform, including Google (where the platform says `ENABLED`).
 - A status is the object's **own** status. An `ACTIVE` ad under a `PAUSED` campaign does not deliver. Before you say "this is live", check the parents, or use `ads_account_live_entities_get`.
+- An object whose `end_time` is in the past still reads `ACTIVE` but does not deliver. Check `end_time` too.
+- A `start_time` of `1969-12-31` (or `1970-01-01`) means no start time is set.
 
 ### 3. Read performance
 
 1. Pick the window. Give `since` and `until` as dates (the default is the last 7 days). `since` must not be after `until`.
 2. For a whole account, call `ads_insights_query` with a `level` (`campaign`, `ad_set` or `ad`). For named objects, pass their ids in `object_ids`. Set `daily: true` for one row per day. Without ids, some platforms return every campaign, including ones with zero spend, so filter out zero rows before you show them.
-3. Ask for common metric names first: `spend`, `impressions`, `clicks`, `ctr`, `cpc`, `cpm`, `conversions`. Platforms accept different extra names. Meta refuses `cpa`, for example. When a call refuses a metric, the error lists the names it takes: retry with those, and compute CPA yourself as `spend / conversions`.
+3. Metric names:
+   - Every platform reads `spend`, `impressions`, `clicks`, `ctr` (a percent), `cpc` and `cpm`.
+   - Google and TikTok also read `conversions` and `cpa`.
+   - Meta also reads `reach` and `frequency`. Meta has no single conversions metric (it counts per action type), so it refuses `conversions` and `cpa`.
+   - Other names go to the platform as they are. When a call refuses a metric, the error lists the names it takes: retry with those.
 4. Money in results is in the account currency. Budgets and bids on objects are in **cents** (minor units).
 5. `ads_by_performance_list` returns ids and the metric only. Read names with `ads_list` or `ads_campaigns_list` before you show the ranking.
 6. A rank by a cost metric (CPC, CPA) puts tiny-spend objects first. Set a minimum spend or impressions before you call something "best".

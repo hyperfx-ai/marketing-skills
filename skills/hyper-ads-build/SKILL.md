@@ -28,7 +28,7 @@ The three levels have one name in Hyper and other names on the platforms:
 ## Rules
 
 1. **Create paused.** Leave `status` at its default (`PAUSED`). Turn things on only on the user's clear yes, with [`hyper-ads-changes`](../hyper-ads-changes).
-2. **Check first.** Call each create with `dry_run: true`, then send it. A dry run checks the request and stores nothing. Some platform rules only show on the real call, so read the real response too.
+2. **Check first.** Call each create with `dry_run: true`, then send it. A dry run returns the change with `status: "previewed"` and stores nothing. Some platform rules only show on the real call, so read the real response too. Pass an `idempotency_key` on the real call so a retry cannot make a second object.
 3. **Money is in cents** (minor units of the account currency): `daily_budget_cents`, `lifetime_budget_cents`, `bid_cents`.
 4. **Ask for what you cannot look up.** No tool lists Facebook Pages, TikTok identities or Snapchat profiles. Ask the user for the Page or identity id when an ad needs one.
 5. **Platform-only settings** go in `platform_fields_json` (a JSON object). Budgets, bids, statuses and spend caps never go there: the tool refuses them and wants the typed fields.
@@ -65,7 +65,7 @@ Confirm the account, the objective, the budget (daily or lifetime, at which leve
 
 ### 2. Campaign
 
-`ads_campaign_create` with `platform`, `account_id`, `name`, `objective`, and a budget if the budget sits on the campaign. The response holds a change with the new id. Keep it.
+`ads_campaign_create` with `platform`, `account_id`, `name`, `objective`, and a budget if the budget sits on the campaign. The response holds a change with `status: "applied"` and the new object id in `created_id`. Keep it.
 
 ### 3. Ad set
 
