@@ -40,6 +40,7 @@ These skills drive the Hyper Ads tools (`ads_*`), which a named-tools MCP host l
 | [`hyper-ads-changes`](./skills/hyper-ads-changes) | Change budgets, bids and statuses with a staged diff, confirm and undo. |
 | [`hyper-ads-build`](./skills/hyper-ads-build) | Build campaigns, ad sets and ads, paused, with per-platform rules. |
 | [`hyper-ads-audiences`](./skills/hyper-ads-audiences) | Audiences, lookalikes, targeting search, reach estimates and lead forms. |
+| [`hyper-ads-results`](./skills/hyper-ads-results) | Upload your own results and read cost per result, ROAS and profit by campaign. |
 
 ### Organic social publishing
 

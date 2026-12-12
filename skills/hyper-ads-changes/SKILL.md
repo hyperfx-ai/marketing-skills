@@ -49,6 +49,7 @@ Every write in this skill goes through Hyper's guarded change ledger. A write ca
 | `ads_change_confirm`, `ads_change_discard`, `ads_change_update`, `ads_change_restage` | Send, drop, re-amount or re-read a staged change |
 | `ads_change_undo` | Put back what an applied change replaced |
 | `ads_changes_list`, `ads_change_get` | The ledger |
+| `ads_alert_dismiss` | Dismiss a platform alert; ask first |
 
 ## Workflow: a budget or bid change
 

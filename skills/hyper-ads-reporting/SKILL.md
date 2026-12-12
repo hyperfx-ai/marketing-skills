@@ -26,6 +26,7 @@ One set of tools covers every platform. Each call takes `platform` (for example 
 | Change a budget, bid or status, or delete something | [`hyper-ads-changes`](../hyper-ads-changes) |
 | Build a new campaign, ad set or ad | [`hyper-ads-build`](../hyper-ads-build) |
 | Audiences, targeting, lead forms | [`hyper-ads-audiences`](../hyper-ads-audiences) |
+| Your own uploaded results, cost per lead, ROAS and profit | [`hyper-ads-results`](../hyper-ads-results) |
 | Competitor ads in the Meta Ad Library | The `meta_ad_library_*` tools, or the [`meta-ads-library`](../meta-ads-library) skill where it is installed |
 
 ## Tool surface
