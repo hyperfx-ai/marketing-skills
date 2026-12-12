@@ -50,8 +50,6 @@ Every write in this skill goes through Hyper's guarded change ledger. A write ca
 | `ads_change_undo` | Put back what an applied change replaced |
 | `ads_changes_list`, `ads_change_get` | The ledger |
 
-Some servers also list batch tools (`ads_change_batch_*`), keyword tools and `ads_ad_text_replace`. Use them only if they are listed.
-
 ## Workflow: a budget or bid change
 
 1. Read the object and its current budget or bid. Budgets and bids are in **cents** (minor units of the account currency). Show the user money in the currency, not in cents.
