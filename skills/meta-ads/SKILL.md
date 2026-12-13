@@ -1,6 +1,6 @@
 ---
 name: meta-ads
-description: Plan and create Meta (Facebook + Instagram) advertising campaigns end-to-end via the Hyper MCP, defaulting to Advantage+ automation. Use when the user wants to launch Meta ads, Facebook ads, Instagram ads, Advantage+ campaigns, carousel ads, dynamic creative ads, set up Meta conversion tracking, analyze performance, audit a Meta ads account, or build Meta performance dashboards. Also triggers on phrases like meta campaign, facebook campaign, advantage+, or meta account audit.
+description: Plan and manage Meta (Facebook and Instagram) advertising through Hyper MCP. Use when the user wants to launch campaigns, boost the brand's own Instagram post, set up conversion tracking, analyze performance, audit an ad account, or build dashboards. Default to Advantage+ for new campaigns.
 requires_toolkits:
   - meta_ads
 icon: meta_ads
@@ -19,6 +19,20 @@ Strategic guide for creating and managing Meta advertising campaigns, analyzing 
 | Ad creative generation (images, copy variants) | `ad-creative-generation` |
 | Google Ads campaigns | `google-ads` |
 | Pinterest / TikTok / Amazon paid campaigns | `pinterest-ads`, `tiktok-ads`, `amazon-ads` |
+
+## Not available through Hyper
+
+Meta exposes these only in its own surfaces (Ads Manager, Events Manager, or Meta's hosted MCP). Hyper has no tool for them and `meta_ads_request` cannot reach them either: say so, name the surface, and do not guess.
+
+| Request | Where it lives |
+| --- | --- |
+| Industry or auction benchmarks, anomaly signals, advertiser context, performance trend narratives | Ads Manager account overview |
+| Help Center article search | business.facebook.com/business/help |
+| Create, edit or delete pixel event rules, or view or edit parameter extractors. Read rules with `meta_ads_pixel_event_rules_list`. | Events Manager |
+| Catalog event-source match-rate health and "which source to connect" recommendations (connect, list and disconnect work) | Commerce Manager |
+| A/B test eligibility check before creation | Ads Manager Experiments |
+| Study results broken down per cell, and creative tests (`SPLIT_TEST_V2`) | Ads Manager Experiments |
+| Remove a user from a pixel (assigning works) | Business Settings |
 
 ## Requirements
 
@@ -49,6 +63,7 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Group | Tools |
 | --- | --- |
 | Discovery | `connections_info` (Hyper chat), `meta_ads_adaccount_list`, `meta_ads_owned_pages_list`, `meta_ads_pages_search`, `meta_accounts_list`, `meta_ads_instagram_accounts_list` |
+| Own Instagram posts (conditional) | `meta_ads_instagram_media_list`, `meta_ads_instagram_post_boost` |
 | Health & sync | `meta_ads_health_check`, `meta_ads_health_get` |
 | Tracking assets | `meta_ads_ad_pixels_list`, `meta_ads_ad_pixels_get`, `meta_ads_dataset_quality_get`, `meta_ads_dataset_stats_list`, `meta_ads_custom_audiences_list`, `meta_ads_lookalike_audiences_list`, `meta_ads_targeting_search` |
 | Step-by-step creation (preferred) | `meta_ads_campaign_create`, `meta_ads_adset_create`, `meta_ads_ad_create`, `meta_ads_ad_images_upload`, `meta_ads_creative_create` |
@@ -56,7 +71,14 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Insights & dashboards | `meta_ads_insights_get`, `artifacts_templates_list`, `artifacts_templates_get`, `artifacts_create`, `artifacts_update`, `artifacts_display`, `database_tables_list`, `database_tables_describe`, `database_query` |
 | Launch & edits | `meta_ads_campaigns_activate`, `meta_ads_campaign_update`, `meta_ads_adset_update`, `meta_ads_ad_update` |
 | Automated rules | `meta_ads_adrule_create`, `meta_ads_adrule_list`, `meta_ads_adrule_get`, `meta_ads_adrule_update`, `meta_ads_adrule_delete`, `meta_ads_adrule_history_list` |
+| Audiences (write) | `meta_ads_custom_audience_create`, `meta_ads_custom_audience_get`, `meta_ads_custom_audience_update`, `meta_ads_custom_audience_delete`, `meta_ads_custom_audience_users_add`, `meta_ads_custom_audience_users_remove`, `meta_ads_custom_audience_users_replace`, `meta_ads_custom_audience_adsets_list`, `meta_ads_custom_audience_ads_list` |
+| Account history & health | `meta_ads_activity_list`, `meta_ads_delivery_issues_list`, `meta_ads_recommendation_list`, `meta_ads_business_recommendation_list`, `meta_ads_recommendation_apply`, `meta_ads_field_context_get` |
+| Signals (pixel / dataset) | `meta_ads_dataset_stats_list`, `meta_ads_dataset_quality_get`, `meta_ads_dataset_da_checks_list`, `meta_ads_pixel_event_rules_list`, `meta_ads_dataset_shared_account_list`, `meta_ads_dataset_shared_account_create`, `meta_ads_dataset_shared_account_delete`, `meta_ads_dataset_assigned_user_list`, `meta_ads_dataset_assigned_user_create` |
+| Catalog health & feeds | `meta_ads_catalog_health_get`, `meta_ads_catalog_diagnostics_list`, `meta_ads_catalog_data_sources_list`, `meta_ads_catalog_event_stats_list`, `meta_ads_catalog_batch_status_get`, `meta_ads_product_item_list` (with `filter`), `meta_ads_catalog_event_source_list`, `meta_ads_catalog_event_source_create`, `meta_ads_catalog_event_source_delete`, `meta_ads_event_source_catalogs_list`, `meta_ads_product_feed_rule_list`, `meta_ads_product_feed_rule_create`, `meta_ads_product_feed_rule_delete`, `meta_ads_product_feed_upload_list`, `meta_ads_product_feed_upload_create`, `meta_ads_product_feed_upload_errors_list` |
+| Experiments | `meta_ads_ad_study_list`, `meta_ads_ad_study_get`, `meta_ads_ad_study_create`, `meta_ads_ad_study_update`, `meta_ads_ad_study_delete`, `meta_ads_ad_account_ad_study_list`, `meta_ads_ad_study_cell_list`, `meta_ads_ad_study_objective_list` |
 | Site research | `firecrawl_branding_extract`, `firecrawl_screenshots_create` |
+
+The two own-post tools are conditional. Read their live MCP descriptors before use. If either is absent, explain that the own-post workflow is unavailable in this environment; do not substitute an unrestricted Graph request.
 
 CLI users: translate tool names with the `hyper-cli` skill (`hyperai search "<tool name>"`).
 
@@ -121,9 +143,14 @@ Every task follows this sequence. Do not skip steps.
 | Create an awareness or engagement campaign | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: [references/campaigns/awareness-engagement.md](references/campaigns/awareness-engagement.md) |
 | Create an app promotion campaign | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: [references/campaigns/app-promotion.md](references/campaigns/app-promotion.md) |
 | Create a campaign (any objective) | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: the matching `references/campaigns/*.md` above |
+| List the brand's Instagram posts or boost one into an existing ad set | [references/instagram-post-boost.md](references/instagram-post-boost.md) |
 | Analyze performance / query insights | [references/analytics.md](references/analytics.md) |
 | Audit an account / find optimization opportunities | [references/account-audit.md](references/account-audit.md) |
 | Set up automated rules (auto-pause, budget guards, alerts) | [references/automated-rules.md](references/automated-rules.md) |
+| Create or fill a custom audience, exclude recent buyers, see what uses an audience | [references/audiences.md](references/audiences.md) |
+| Who changed what, what blocks delivery, what Meta recommends, which fields a tool accepts | [references/account-health.md](references/account-health.md) |
+| Pixel event volume, Event Match Quality, pixel sharing, catalog issues, feed rules and re-fetches | [references/signals-and-catalog-health.md](references/signals-and-catalog-health.md) |
+| Set up an A/B test or a conversion lift study, read its results | [references/experiments.md](references/experiments.md) |
 | Build a Meta dashboard | [references/analytics.md](references/analytics.md) → [references/dashboards.md](references/dashboards.md) |
 | Analyze performance, then create a campaign | [references/analytics.md](references/analytics.md) → [references/discovery.md](references/discovery.md) → relevant campaign file |
 | Build a funnel / multiple campaigns at once (TOF/MOF/BOF) | [references/multi-campaign-funnel.md](references/multi-campaign-funnel.md) → [references/discovery.md](references/discovery.md) → per-tier campaign files |

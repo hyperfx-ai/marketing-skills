@@ -56,7 +56,7 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 | Request | Send them to |
 | --- | --- |
 | Deep voice-of-customer mining (Reddit, reviews, social) | `customer-research` |
-| Full competitor research, battle cards, monitoring | `competitor-intel` |
+| Full competitor research, battle cards, monitoring | `/skills/competitors/SKILL.md` when the Competitors plugin is installed in `<plugins>`; otherwise `competitor-intel` |
 | Blog topic strategy and the published-post log | `blog-generation` (its `blog-strategy.md` **Brand brief** should be seeded from this doc, not rebuilt) |
 | Extracting brand assets for image generation | `ad-creative-generation` (`firecrawl_branding_extract` at creative time) |
 | Keyword or SERP research | `seo-research` |

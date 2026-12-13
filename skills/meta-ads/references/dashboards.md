@@ -156,8 +156,8 @@ artifacts_create(
 Data rules:
 
 - Meta returns metrics as strings. Cast each one to `number` in the loader `map`. Amounts are already in currency units; apply no scale.
-- `allowed` holds only presets from "Valid date presets" in [analytics.md](analytics.md). Declare the parameter on every dataset the filter should change.
-- `calc_sql` is one read-only SQLite SELECT over the table `data`. It reads one dataset, takes no parameters, and fails on an empty result. Guard ratios with `NULLIF(x, 0)`; a missing value shows as a dash.
+- `allowed` holds only presets from "Valid date presets" in [analytics.md](analytics.md). For reach breakdowns, use recent presets such as `last_30d` or `this_year`. Exclude `maximum`, `data_maximum` and `last_year`. Explicit ranges must start within the last 13 months. Declare the parameter on every dataset the filter should change.
+- `calc_sql` is one read-only SQLite SELECT over the table `data`. It reads one dataset and takes no parameters. Empty inputs can yield no rows or a row with blank totals. Guard ratios with `NULLIF(x, 0)`; a missing value shows as a dash.
 - Conversions are inside the `actions` list, one entry per `action_type`. Map `"actions": "actions"` and sum one type in `calc_sql`: `(SELECT SUM(a.value ->> '$.value') FROM json_each(data.actions) AS a WHERE a.value ->> '$.action_type' = '<action_type>')`. Use `->>`, not `json_extract`, which the SQL check rewrites to a form that never matches. Read the real `action_type` values from your first call, and name the one you used in a `<hyper-note>`.
 - Always declare `columns`. Only those columns leave the server, so a public snapshot carries no account ID or other raw field you did not choose.
 - The currency formats write `$`. For an account in another currency use the `decimal` format and put the currency code in each label. Never add amounts of two currencies.

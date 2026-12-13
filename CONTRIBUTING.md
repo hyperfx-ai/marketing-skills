@@ -48,9 +48,9 @@ The script checks frontmatter, name/folder match, length, the Requirements secti
 
 ## Releasing
 
-The current release version lives in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`. Keep those versions in sync.
+The current release version lives in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, and `.codex-plugin/plugin.json`. Keep all three versions in sync.
 
-When a commit lands on `main`, the release workflow validates the skills, reads that version, creates the matching `v<version>` tag if it does not exist, and creates a GitHub Release. If the tag/release already exists, the workflow skips it. To publish a new release, bump both manifest versions in the PR before merging.
+When a commit lands on `main`, the release workflow validates the skills, reads that version, creates the matching `v<version>` tag if it does not exist, and creates a GitHub Release. If the tag/release already exists, the workflow skips it. To publish a new release, bump all three manifest versions in the PR before merging.
 
 ## Reporting issues
 

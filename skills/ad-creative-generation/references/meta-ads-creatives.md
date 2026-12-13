@@ -101,7 +101,7 @@ Carousel ads display up to 10 scrollable cards, each with its own image, headlin
 
 ### Generating Carousel Cards
 
-`ad_creatives_generate` has no dedicated carousel mode. Generate each card as its own `1:1` or `4:5` visual: one concept per card (or one concept with a per-card brief), all at the same placement, so the set reads as a series. Keep logo position, type, and color treatment identical across cards.
+Generate each card as its own `1:1` or `4:5` visual with `images_generate` (pass multiple items in `requests`, or pass card 1's `file_id` as a style reference for cards 2–N) so the set reads as a cohesive series. Keep logo position, type, and color treatment identical across cards.
 
 ## Creative Best Practices
 
@@ -142,52 +142,44 @@ The image and copy must tell the same story:
 
 ## Generating Meta Ad Images
 
-Use `creative_concepts_generate` to pick a concept, then `ad_creatives_generate` for the full Meta set. It adapts one visual across Feed (`1:1`, `4:5`) and Stories/Reels (`9:16`), places the headline and CTA inside the safe zones, and runs the quality checks:
-
-```python
-pack = ad_creatives_generate(
-    concept=chosen_concept,
-    placements=["9:16", "4:5", "1:1"],
-    variants=2,
-    references=[
-        {"file_id": logo_file_id, "role": "logo"},
-        {"file_id": screenshot_file_id, "role": "style"},
-    ],
-)
-```
-
-### Direct fallback with `images_generate`
-
-When `ad_creatives_generate` is unavailable or the user wants a quick single pass, pass `ad_placements` so each output uses the exact Meta size. Each placement is generated independently, so framing can differ between sizes. Describe the real product from `brand.screenshot.description`.
+Use `images_generate` directly with `ratios=["9:16", "4:5", "1:1"]`, `match_base=true`, and a `design_id` label. It generates one base visual (`4:5`) first and adapts `9:16` and `1:1` in parallel from it so all three sizes match and share one `design_id`, with no hardcoded banner overlays:
 
 ```python
 images_generate(
     requests=[{
         "prompt": (
-            "Social ad for [company name]. Logo at top. "
-            "Realistic shot of [actual product from brand.screenshot.description], "
-            "clean space for a short headline. Match the brand style from the references."
+            "Paid social static ad for [company name]. "
+            "Realistic shot of [actual product from brand.screenshot.description] matching the reference. "
+            "Clean brand headline '[headline]' positioned in the safe middle zone; "
+            "keep the top 15% and bottom 20% clear for 9:16 Stories/Reels UI. "
+            "Brand colors [hexes]. No fake CTA buttons or app chrome."
         ),
-        "reference_images": [logo_file_id, screenshot_file_id],
+        "reference_images": [product_or_screenshot_file_id, logo_file_id],
     }],
-    ad_placements=["9:16", "4:5", "1:1"],
+    ratios=["9:16", "4:5", "1:1"],
+    match_base=True,
+    design_id="Morning Hydration Hero",
+    model="gpt-image-2.6-sunburst",
 )
 ```
 
-### Text baked into the image
+### Text-heavy static designs
 
-When large, readable text must be part of the image itself (instead of the `ad_creatives_generate` overlay), use `model="nano-banana-pro"`:
+When large, crisp typography or multi-block text is the focal point of the static ad, use `model="nano-banana-pro"`:
 
 ```python
 images_generate(
     requests=[{
         "prompt": (
-            "Ad creative for [company name]. Logo at top. Large headline: '[headline]'. "
-            "Below: realistic product shot of [actual product]. Match the brand style from the references."
+            "Editorial static ad for [company name]. Logo cleanly placed below the top safe zone. "
+            "Large crisp headline: '[headline]'. "
+            "Below: realistic product shot of [actual product]. Match the brand palette from the references."
         ),
-        "reference_images": [logo_file_id, screenshot_file_id],
+        "reference_images": [logo_file_id, product_or_screenshot_file_id],
     }],
     model="nano-banana-pro",
-    ad_placements=["1:1"],
+    ratios=["9:16", "4:5", "1:1"],
+    match_base=True,
+    design_id="Headline Test 1",
 )
 ```

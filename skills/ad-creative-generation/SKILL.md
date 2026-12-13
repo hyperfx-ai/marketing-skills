@@ -1,33 +1,32 @@
 ---
 name: ad-creative-generation
-description: Generate on-brand ad creative for Meta, Google, and other paid platforms - copy variants, creative concepts, and placement-sized image or video packs. Works through the Hyper MCP, and still delivers copy, concepts, and visual briefs without Hyper. Use when the user asks for ad creative, ad copy variants, RSA headlines, Meta ad creative, display ads, carousel ads, or A/B test variants.
+description: Generate on-brand ad creative for Meta, Google, and other paid platforms - copy variants, creative concepts, and multi-ratio static or video ads. Works through the Hyper MCP, and still delivers copy, concepts, and visual briefs without Hyper. Use when the user asks for ad creative, ad copy variants, RSA headlines, Meta ad creative, display ads, carousel ads, or A/B test variants.
 metadata:
-  version: 2.0.0
+  version: 2.1.0
 requires_toolkits:
-  - ad_creatives
   - image_gen
+  - ad_creatives
   - video_generation_toolkit
   - firecrawl_toolkit
 icon: image_gen
-short_description: Ad copy variants, creative concepts, and placement-sized image or video packs (9:16, 4:5, 1:1, 1.91:1).
+short_description: Ad copy variants, creative concepts, and multi-ratio static or video ads (9:16, 4:5, 1:1, 1.91:1).
 ---
 
 # Ad Creative Generation
 
-Write ad copy variants, pitch creative concepts, and produce placement-sized image or video ads that match a brand. The workflow is the same everywhere: gather brand context, write copy, pick a concept, generate creatives, review before delivery.
+Write ad copy variants, pitch creative concepts, and produce ratio-sized static or video ads that match a brand. The workflow is the same everywhere: gather brand context, write copy, pick a concept, generate creatives directly with the model, and review before delivery.
 
 > **Brand files.** In a Hyper workspace, brand files live under `/files/<brand-slug>/`:
 > - `brand-context.md` — positioning, audience, voice, and verified proof. Owned by the `brand-context` skill; this skill only reads it.
 > - `brand-kit.json` (optional) — visual tokens: logo, colors, fonts, product photos. See `references/brand-extraction.md`.
 >
-> `creative_concepts_generate` reads `brand-kit.json`, and only when a kit exists does it also read `brand-context.md` (through the kit's `context` field or the sibling path). `ad_creatives_generate` reads `brand-kit.json` only, never `brand-context.md`. Outside Hyper, use whatever brand doc or details the user provides.
+> `creative_concepts_generate` reads `brand-kit.json`, and only when a kit exists does it also read `brand-context.md` (through the kit's `context` field or the sibling path). When calling `images_generate`, read both files and pass the brand tokens, references, and visual direction directly in the prompt and `reference_images`. Outside Hyper, use whatever brand doc or details the user provides.
 
 ## Requirements
 
-- **[Hyper MCP](https://app.hyperfx.ai/mcp)** for brand extraction (`firecrawl_branding_extract`), concepts and ad packs (`creative_concepts_generate`, `ad_creatives_generate`), and image/video generation. All are built into Hyper; there is no separate integration to connect.
-- **Optional:** the Hyper Ads app (https://app.hyperfx.ai/apps) to save passed assets straight into Hyper Ads Creatives (`save_to="creatives"`).
-- Some directory MCP connectors do not expose `images_generate` / `videos_generate` directly. If they are missing, use `ad_creatives_generate`, or deliver copy plus placement visual briefs.
-- **Without Hyper:** Steps 0–2 work fully as text, and Step 3 produces placement-ready creative briefs for the user's own design or image tool.
+- **[Hyper MCP](https://app.hyperfx.ai/mcp)** for brand extraction (`firecrawl_branding_extract`), static ads (`images_generate`), concepts and video/1.91:1 packs (`creative_concepts_generate`, `ad_creatives_generate`), and video generation (`videos_generate`, `ugc_videos_create`). All are built into Hyper; there is no separate integration to connect.
+- **Optional:** the Hyper Ads app (https://app.hyperfx.ai/apps) to save finished creatives into Hyper Ads Creatives (via the Save to Creatives button in chat or `save_to="creatives"` on `ad_creatives_generate`).
+- **Without Hyper:** Steps 0–2 work fully as text, and Step 3 produces ratio-ready creative briefs for the user's own design or image tool.
 
 ### How to run the tools in this skill
 
@@ -48,14 +47,15 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 | Brand files (Hyper workspace) | `files_list`, `files_read`, `files_create` |
 | Brand extraction | `firecrawl_branding_extract` |
 | Competitor ads (optional) | `marketing_queries_start`, `marketing_queries_continue` (stream `ads.meta_library`) |
-| Concepts and multi-placement ad packs | `creative_concepts_generate`, `ad_creatives_generate` (background; poll `tool_job_read` if a `background_job.job_id` returns) |
-| Direct image / video generation | `images_generate`, `videos_generate`, `ugc_videos_create` |
+| Static ad creatives (primary) | `images_generate` (background; supports `ratios`, `match_base`, `design_id`) |
+| Concept brainstorming | `creative_concepts_generate` |
+| Video ad packs and Google Display `1.91:1` | `ad_creatives_generate`, `videos_generate`, `ugc_videos_create` |
 
-For image model choice see `image-generation`; for video models and post-production see `video-generation`. To launch finished creatives see `google-ads` and `meta-ads`.
+For detailed image model selection see `image-generation`; for video models and post-production see `video-generation`. To launch finished creatives see `google-ads` and `meta-ads`.
 
 ## Out of scope
 
-- Image work that isn't ad creative — use `image-generation`.
+- General image work that isn't an ad creative — use `image-generation`.
 - Creating, launching, or budgeting campaigns — use `google-ads`, `meta-ads`, `tiktok-ads`, `pinterest-ads`, or `amazon-ads`.
 - Broad competitor ad research — use `meta-ads-library` or `competitor-intel`.
 - Writing or rebuilding `brand-context.md` — use `brand-context`.
@@ -67,10 +67,10 @@ For image model choice see `image-generation`; for video models and post-product
 **With Hyper workspace file tools (`files_list` / `files_read`):**
 
 1. List `/files/` and check for `/files/<brand-slug>/brand-kit.json` and `brand-context.md` for the requested brand.
-2. **Both exist for this brand:** read them, then ask only for campaign details (offer, goal, target placements).
-3. **Several folders contain `brand-kit.json`:** always pass `brand_kit_path="/files/<brand-slug>/brand-kit.json"` to `creative_concepts_generate` and `ad_creatives_generate`. Omitting it returns an error that lists the kits.
-4. **The only `brand-kit.json` belongs to a different brand:** do not let the tools auto-apply it. Gather the new brand's details and save and pass its own `brand_kit_path`, or ask the user.
-5. **Only `brand-context.md` exists:** the ad tools do not read it without a kit, so put the positioning, audience, voice rules and banned words, and verified proof directly in `brief`.
+2. **Both exist for this brand:** read them, then ask only for campaign details (offer, goal, target ratios).
+3. **Several folders contain `brand-kit.json`:** read the right brand's kit and pass `brand_kit_path="/files/<brand-slug>/brand-kit.json"` whenever calling `creative_concepts_generate` or `ad_creatives_generate`.
+4. **The only `brand-kit.json` belongs to a different brand:** do not let any tool auto-apply it. Gather the new brand's details instead.
+5. **Only `brand-context.md` exists:** use the positioning, audience, voice rules, banned words, and verified proof directly in your prompts and `brief`.
 6. **Only `brand-kit.json` exists:** ask for audience, offer, proof points, and words to avoid, or suggest running `brand-context`.
 7. **Neither exists:** ask for the website URL or brand assets. For physical products, also ask for real product photos so generation does not invent packaging.
    - With a URL, call `firecrawl_branding_extract(url=...)` and read `brand.screenshot.description` to learn what the product really is. Never guess from the company name.
@@ -88,7 +88,7 @@ For image model choice see `image-generation`; for video models and post-product
 
 Change one variable per variant so results are attributable. Ground every claim in verified proof from the brand context; if the proof isn't there, the copy doesn't make the claim. Platform limits and copy rules: `references/google-ads-creatives.md` and `references/meta-ads-creatives.md`. Frameworks, variant grouping, and A/B pairing: `references/ad-copy-frameworks.md`.
 
-### Step 2 — Generate concepts
+### Step 2 — Generate concepts (optional for brainstorming)
 
 ```json
 {
@@ -99,71 +99,74 @@ Change one variable per variant so results are attributable. Ground every claim 
 }
 ```
 
-Call `creative_concepts_generate` with at least one of `brief`, `source_creative_ids`, or `source_file_ids` (`count` `1`–`10`, default `5`; `formats` defaults to `["image"]`). Put any copy direction, offer, voice bans, and verified proof into `brief`. Show the returned concepts and let the user pick before generating full packs. Without Hyper, present each concept as text: `title`, `angle`, `hook`, `visual_direction`, `headline`, `primary_text`, `call_to_action`.
+Call `creative_concepts_generate` when the user wants structured concept options first (`count` `1`–`10`, default `5`; `formats` defaults to `["image"]`). Show the returned concepts and let the user pick before generating full sets. Without Hyper, present each concept as text: `title`, `angle`, `hook`, `visual_direction`, `headline`, `primary_text`, `call_to_action`.
 
 ### Step 3 — Generate creatives
 
-**Matched multi-placement sets (primary path):** pass the chosen concept (either returned by Step 2 or written directly with `title`, `angle`, `hook`, `visual_direction`, `headline`, `call_to_action`, optional `primary_text`, `format`) to `ad_creatives_generate`:
+**Static ads (primary path — `images_generate`):** let the image model draw the complete static creative directly. No hidden HTML bars, banners, or CTA pills are stamped onto outputs.
 
 ```json
 {
-  "concept": {
-    "title": "Morning Stride",
-    "angle": "Fast hydration after summer runs",
-    "hook": "Still dragging after mile 5?",
-    "visual_direction": "Runner pouring cold citrus drink into bottle on sunlit patio, clean headroom",
-    "headline": "Hydrate faster after every run",
-    "primary_text": "Zero-sugar electrolytes made for summer miles.",
-    "call_to_action": "Shop Now",
-    "format": "image"
-  },
-  "kind": "image",
-  "placements": ["1:1", "4:5", "9:16"],
-  "variants": 2,
+  "requests": [
+    {
+      "id": "morning-stride",
+      "prompt": "Paid social static ad for Acme Hydration. Warm sunlit patio photography of a runner pouring cold citrus electrolytes into a frosted glass bottle, preserving the exact bottle silhouette and logo from the reference. Clean editorial headline near the upper-middle third in bold grotesque type (#111111): 'Hydrate faster after every run'. Keep the top 15% and bottom 20% clear of text and key subjects so 9:16 Stories/Reels UI never overlaps them. Brand palette #0F3D3E and #F4C430. No fake CTA buttons or platform chrome.",
+      "reference_images": ["<product photo file ID>", "<logo file ID>"]
+    }
+  ],
+  "ratios": ["9:16", "4:5", "1:1"],
+  "match_base": true,
+  "design_id": "Morning Stride",
+  "model": "gpt-image-2.6-sunburst",
   "quality": "standard",
-  "references": [{ "file_id": "<product photo file ID>", "role": "product" }],
-  "brand_kit_path": "/files/acme/brand-kit.json",
-  "save_to": "generated"
+  "n": 1
 }
 ```
 
-Defaults: `kind` follows `concept.format`, `placements` defaults to `["1:1", "4:5", "9:16"]`, `variants` defaults to `1` (`1`–`4` visual variants of the concept), `quality` defaults to `"standard"` (`"draft" | "standard" | "high"`), and `save_to` defaults to `"generated"`.
+Key rules when calling `images_generate` for static ads:
 
-| Placement | Size | Use |
+- **Default social ratios:** `ratios=["9:16", "4:5", "1:1"]` produces exact `1080x1920`, `1080x1350`, and `1080x1080` assets. Omit ratios the user did not ask for.
+- **Matched multi-ratio set:** pass `match_base=true` when generating 2+ ratios of one concept so `images_generate` creates the base visual (`4:5` → `1:1` → `9:16`) first and adapts the other ratios in parallel from it in one tool call.
+- **Grouping with `design_id`:** pass a clean human label (such as the concept title `"Morning Stride"`) in `design_id` when sizes belong to the same design. They render as one matched-height row in chat and carry `design_id` straight into Hyper Ads Creatives when saved (while Hyper Ads assigns its own immutable Concept ID). Omit `design_id` for standalone or unrelated images.
+- **Model choice:**
+  - `gpt-image-2.6-sunburst` — default for branded static ads, product fidelity, and complex layouts.
+  - `nano-banana-pro` — best when large, crisp typography or multi-block text is the focal point.
+  - `nano-banana` / `nano-banana-2.1` — fast reference-preserving adaptations.
+  - `flux-3-image` — candid single-ratio photography/UGC with no references (`match_base=false`).
+- **Safe zones in the prompt:** for `9:16`, explicitly keep the top ~15% (`250px`) and bottom ~20% (`340px`) free of headlines, logos, and faces. Never ask for fake CTA buttons or app UI chrome unless the user explicitly asks for an in-image CTA — Meta and Google render native CTA buttons.
+- **References:** pass raster PNG/JPG/WebP file IDs or `/files/...` paths only (product photo, logo, screenshot). Never pass SVG or JSON files.
+
+**Video ad packs or Google Display `1.91:1` (`1200x628`):**
+
+- For video ads, use `videos_generate` / `ugc_videos_create`, or `ad_creatives_generate(..., kind="video", placements=["9:16", "4:5", "1:1"], design_id="...")` to crop one clip cleanly across vertical, portrait, and square without hardcoded overlay bars.
+- For Google Display landscape (`1.91:1`, `1200x628`) paired with `1:1`, `ad_creatives_generate(..., kind="image", placements=["1:1", "1.91:1"], design_id="...")` renders directly via the image model and fits exact `1200x628` dimensions.
+
+| Ratio | Size | Use |
 | --- | --- | --- |
-| `"9:16"` | 1080x1920 | Stories and Reels; top 250px and bottom 340px kept clear |
-| `"4:5"` | 1080x1350 | Feed portrait |
+| `"9:16"` | 1080x1920 | Stories and Reels; keep top 250px and bottom 340px clear |
+| `"4:5"` | 1080x1350 | Feed portrait (best mobile feed real estate) |
 | `"1:1"` | 1080x1080 | Feed square (also accepted for Google Display alongside 1200x1200) |
-| `"1.91:1"` | 1200x628 | Display and link ads; images only, rejected for video |
+| `"1.91:1"` | 1200x628 | Google Display landscape (`ad_creatives_generate`, images only) |
 
-Drop `"1.91:1"` for video.
-
-**Reference roles:** logo → `"logo"`; real product photos → `"product"`; website screenshot → `"style"` (use `"product"` only when the product is the software UI itself); existing ads → `"source_creative"`. Logos must be raster PNG/JPG, not SVG. When `brand-kit.json` already sets `logo.primary`, `ad_creatives_generate` loads it automatically — pass a `"logo"` reference only to override it or when running without a kit.
-
-**Direct single-pass tools** (direct generation without concept and overlay packaging):
-
-- `images_generate(..., ad_placements=["9:16", "4:5", "1:1"])` generates each placement independently instead of adapting one base image, and supports only `9:16`, `4:5`, and `1:1`. See `image-generation` for model choice.
-- `videos_generate` / `ugc_videos_create` with `ad_placements=["9:16"]` (or `"4:5"`, `"1:1"`) produce one clip framed for the first placement when `aspect_ratio` is omitted. See `video-generation` for models and post-production.
-
-**Without Hyper:** write one creative brief per placement: dimensions, visual layout, copy placement, safe zones, and reference notes, ready for the user's design or image tool.
+**Without Hyper:** write one creative brief per ratio: dimensions, visual layout, exact copy placement, safe zones, and reference notes, ready for the user's design or image tool.
 
 ### Step 4 — Review and deliver
 
-Each `ad_creatives_generate` asset returns a quality result: pass/fail, a score, and 7 checks (product fidelity, no invented products, realism, artifacts, text legibility, brand match, safe zones). Static image packs retry failed checks automatically. Video packs are checked once on the opening frame; the CTA appears on the closing end card. Present any unpassed asset as a draft, name the failed check, and offer a targeted retry (re-call `ad_creatives_generate` for only the failed placement with a tighter `concept` or clearer `references`). Never present an unpassed asset as ready to launch.
+Inspect the generated assets against the brief before recommending launch: check product fidelity, text spelling/legibility, safe zones (`9:16` top/bottom clearance), and brand match. If one ratio looks off, regenerate just that ratio with `images_generate` using the winning ratio's `file_id` in `reference_images` and the same `design_id`.
 
 **Delivery by surface:**
 
-- **Hyper Chat:** assets render in the ad creative card; do not repeat raw image or video URLs in prose. Save to Hyper Ads Creatives with the card button or `save_to="creatives"` (requires the Hyper Ads app). Only passed assets are saved to Creatives; failed assets stay in generated drafts.
-- **MCP / CLI:** list each asset's placement, variant, pass/fail status, and returned `url` (or `path`) so the user can view or download it.
+- **Hyper Chat:** assets render automatically in chat; do not repeat raw image or video URLs in prose. Users can save any image or full `design_id` set to Hyper Ads Creatives with the Save to Creatives button (when Hyper Ads is installed).
+- **MCP / CLI:** list each asset's ratio, `design_id`, `file_id`, and returned `url` (or `path`) so the user can view or download it.
 
 ## Quality gate
 
 - No invented products, packaging, labels, mascots, or claims; never guess the product from the company name.
-- No UI chrome (fake buttons, nav bars, form fields); ad platforms add their own CTA.
+- No fake UI chrome (buttons, nav bars, form fields) unless explicitly requested; ad platforms add their own native CTA.
 - Proof points only from `brand-context.md` or facts the user confirmed.
 - Character limits respected for every platform and field.
 - One variable per variant, with variants grouped by what they test.
-- Follow the user's style direction (UGC, lifestyle, illustration, testimonial); references still carry brand consistency.
+- Follow the user's style direction (UGC, lifestyle, editorial, illustration, testimonial); references still carry brand consistency.
 
 ## Platform quick reference
 

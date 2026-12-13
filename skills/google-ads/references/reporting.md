@@ -6,6 +6,7 @@ Report on existing Google Ads accounts using GAQL-backed data. Dashboards are an
 
 - Use `google_ads_gaql_query` as the main Google Ads data tool.
 - For Search reports, use the typed tools first: `google_ads_impression_share_get`, `google_ads_auction_insights_get`, `google_ads_search_terms_get` and `google_ads_search_term_proposals_get`. They return only Search campaigns. If one is not found, write the GAQL with `google_ads_gaql_query`.
+- To compare what Firebase, app analytics and the web reported for one event, use `google_ads_conversions_by_source_get`. `name_contains` holds texts of the conversion action names. It returns all campaign types. The counts are what Google attributed to its ads, not the totals of Firebase or the app analytics provider: tell the user that. Never add two sources of one event together.
 - When `google_ads_auction_insights_get` returns `error`, Google refused auction insights to the developer token of the connection. Tell the user that. Do not report it as "no competitors".
 - Written GAQL-backed reports are valid outputs. Build a dashboard only when the user asks for one or when an interactive view materially improves the answer.
 - Call `google_ads_gaql_query(customer_id, query)`. Its description gives the GAQL rules. Select the account whose data the report needs.
@@ -28,6 +29,7 @@ Report on existing Google Ads accounts using GAQL-backed data. Dashboards are an
 | Why aren't conversions tracking right | [reports/conversion-tracking.md](reports/conversion-tracking.md) |
 | Conversions broken down by action / per stage | [reports/conversion-by-action.md](reports/conversion-by-action.md) |
 | Lead-gen / B2B multi-stage funnel | [reports/conversion-funnel.md](reports/conversion-funnel.md) |
+| One event compared across Firebase, app analytics and web | `google_ads_conversions_by_source_get` |
 | Where is spend going | [reports/budget-distribution.md](reports/budget-distribution.md) |
 | Wasteful search terms, or new keywords and negatives | [reports/search-terms-waste.md](reports/search-terms-waste.md) |
 | Search impression share, or share lost to budget or rank | `google_ads_impression_share_get` (`level` is `campaign` or `keyword`) |
@@ -87,14 +89,14 @@ Skip this phase for plain written reports. When the user asks for a dashboard, o
 
 A dashboard is an Artifact: body HTML made of `<hyper-*>` blocks plus declarative `datasets` that the server runs read-only. The HTML holds no numbers.
 
-1. Run the report's GAQL once with `google_ads_gaql_query`. When it returns no rows, tell the user and create nothing: `calc_sql` fails on an empty result.
+1. Run the report's GAQL once with `google_ads_gaql_query`. When it returns no rows, tell the user and create nothing. Empty inputs can produce blank totals.
 2. Call `artifacts_templates_list`, and `artifacts_templates_get` for the blueprint that fits: `ads_overview` for an account view, `table_report` for rows, `tabbed_report` for several sections, `creative_leaderboard` for ranked creatives, else `analytics_overview` or `sales_pipeline`. Use the report recipe's own body when it fits better.
 3. Call `artifacts_create` with the body (or `template_name`) and the `datasets` together. Invalid HTML or specs are refused and nothing is saved; fix every returned issue. Never create a scratch or test dashboard.
 4. Call `artifacts_display`. Change it later with `artifacts_update`, and re-run the data with `artifacts_refresh`.
 
 ### Dataset rules
 
-- Source: `{"kind": "tool", "tool": "google_ads_gaql_query", "args": {"customer_id": ..., "query": ...}}`. Each viewer runs it with their own Google Ads connection. Never put credentials in a dataset or in HTML.
+- Source: `{"kind": "tool", "tool": "google_ads_gaql_query", "args": {"customer_id": ..., "query": ...}}`. Each viewer needs their own Google Ads connection. A direct GAQL call may work through a shared account while the dashboard returns `not_connected`. If so, explain which connection the viewer needs and verify the datasets with `artifacts_refresh` after they connect. Never put credentials in a dataset or in HTML.
 - Loader: `"rows_path": "results"`, then `map`. Rows are nested and camelCase: `metrics.cost_micros` in GAQL is read as `metrics.costMicros`, `ad_group_ad.ad.id` as `adGroupAd.ad.id`.
 - Google returns the int64 metrics (`costMicros`, `clicks`, `impressions`) as strings. Cast every metric to `number`, and scale micros once with `"scale": 0.000001`.
 - Aggregate in GAQL first: leave out `segments.date` for totals, and use `ORDER BY ... LIMIT` for top lists. Use `calc_sql` (one read-only SQLite SELECT over the table `data`) for ratios and grouping. It reads one dataset, has a small execution budget and takes no parameters.
