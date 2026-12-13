@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Hyper Ads plugin ZIP for the OpenAI plugin portal.
-# The ZIP holds plugin.json, mcp.json, assets/ and every skills/hyper-ads-*
-# skill of this repository. Output: dist/hyper-ads-<version>.zip.
+# The ZIP holds plugin.json, mcp.json, assets/ and every skill in
+# plugins/hyper-ads/skills/. Output: dist/hyper-ads-<version>.zip.
 
 set -euo pipefail
 
@@ -14,7 +14,7 @@ trap 'rm -rf "${STAGE}"' EXIT
 cp "${PLUGIN_DIR}/plugin.json" "${PLUGIN_DIR}/mcp.json" "${STAGE}/"
 cp -R "${PLUGIN_DIR}/assets" "${STAGE}/assets"
 mkdir -p "${STAGE}/skills"
-for skill in "${REPO_DIR}"/skills/hyper-ads-*/; do
+for skill in "${PLUGIN_DIR}"/skills/*/; do
     cp -R "${skill}" "${STAGE}/skills/$(basename "${skill}")"
 done
 

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "skills/**"
+      - "plugins/**"
       - ".claude-plugin/**"
       - ".codex-plugin/**"
       - ".agents/**"
