@@ -79,14 +79,16 @@ the user's intended accounts.
 4. Do not combine an exact lookup with partner filters or `after`. Do not send
    more than one exact-lookup type in the same request.
 5. Display the selected content's creator, platform, content ID, permalink,
-   media type, `ad_eligibility`, `permission_status`, and tagged sponsor.
+   media type, and the matching entry in `partnership_info`. Check its
+   `ad_eligibility`, `permission_status`, and `tagged_partner` against the intended sponsor.
 
 An empty broad listing does not prove a known post or ad code is unusable. Retry
 once with the exact content ID, permalink, or code. Do not fall back to the
 deprecated `branded_content_advertisable_medias` or old
 `partnership-ads-advertisable-content` Page edge; use this discovery tool.
 
-`AD_READY` plus an authorized permission is the normal existing-post path. A
+Compare status values case-insensitively. The normal existing-post path has
+`ad_eligibility` of `ad_ready` or `eligible` and `permission_status` of `authorized`. A
 valid Instagram Partnership Ad code is post-level authorization, so lack of an
 account-wide partner relationship does not by itself invalidate that code.
 Meta validation remains authoritative.
