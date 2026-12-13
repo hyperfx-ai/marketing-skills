@@ -1,0 +1,49 @@
+{
+  "name": "hyper-marketing",
+  "version": "1.2.12",
+  "description": "Create, launch and optimize ads across 10+ ad platforms with AI agents. Includes over 200 integrations, built-in tools and expert marketing skills. Research competitors, generate and manage creatives, automate media buying, apply best practices and optimize performance.",
+  "author": {
+    "name": "Hyper AI",
+    "url": "https://www.hyperfx.ai"
+  },
+  "homepage": "https://www.hyperfx.ai/mcp",
+  "repository": "https://github.com/hyperfx-ai/marketing-skills",
+  "license": "MIT",
+  "keywords": [
+    "marketing",
+    "ads",
+    "seo",
+    "social-media",
+    "analytics",
+    "email",
+    "google-ads",
+    "meta-ads",
+    "tiktok"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Hyper Ads",
+    "shortDescription": "Create, launch & optimize ads",
+    "longDescription": "Create, launch and optimize ads across 10+ ad platforms with AI agents. Includes over 200 integrations, built-in tools and expert marketing skills. Research competitors, generate and manage creatives, automate media buying, apply best practices and optimize performance.",
+    "developerName": "Hyper AI",
+    "category": "Marketing",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://www.hyperfx.ai/mcp",
+    "supportURL": "https://www.hyperfx.ai/contact",
+    "privacyPolicyURL": "https://www.hyperfx.ai/privacy-policy",
+    "termsOfServiceURL": "https://www.hyperfx.ai/terms-of-service",
+    "defaultPrompt": [
+      "Audit my Meta and Google Ads campaigns for wasted spend over the last 14 days",
+      "Research active competitor ads in Meta Ads Library and summarize their angles",
+      "Create a paused ad campaign from these creatives with budget and targeting checks"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": []
+  }
+}

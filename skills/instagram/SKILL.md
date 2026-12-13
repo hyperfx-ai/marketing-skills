@@ -26,7 +26,7 @@ Complete skill for managing Instagram professional accounts through the Instagra
 - **Instagram integration connected** at [https://app.hyperfx.ai/apps](https://app.hyperfx.ai/apps) — this skill uses the **Instagram API with Instagram Login** (NOT the older Instagram Graph API via Facebook Login).
 - For organization posts to a company page, the connected account must have permission to post for that organization.
 
-If `search("instagram_current_user_get")` does not find `instagram_current_user_get`, stop and tell the user to enable Hyper MCP and connect Instagram.
+If `instagram_current_user_get` is not found, the integration to connect is Instagram.
 
 ### How to run the tools in this skill
 
@@ -34,10 +34,11 @@ Every tool in this skill is named by its canonical tool name. Run it with the ca
 
 | Surface | Find a tool | Run it |
 | --- | --- | --- |
-| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call("<name>", {...})` |
+| Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
+| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
 | Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
 
-If a tool is not found, its integration is not connected or not enabled for the workspace: stop and tell the user which integration to connect.
+If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolkits` and pass it to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 
 ## Tool surface
 
@@ -58,7 +59,7 @@ If a tool is not found, its integration is not connected or not enabled for the 
 
 > **CRITICAL**: The `impressions` metric is NOT valid for account-level insights. Use `reach` or `views` instead.
 
-> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it. For video content, poll the container status until `FINISHED` before publishing.
+> **CRITICAL**: Content publishing uses a two-step container workflow: (1) create a media container, (2) publish it with the exact container ID. `instagram_media_publish` waits up to 90s for a video to finish processing. Never poll `instagram_container_status_check` in a loop.
 
 > **CRITICAL**: Instagram DM responses must be sent within 24 hours of the user's last message (standard messaging window). The Human Agent tag extends this to 7 days if approved.
 
@@ -93,8 +94,8 @@ You do not need to thread the `user_id` into other tool calls — they resolve i
 ### Publishing workflow
 
 1. **Create a media container** (photo, reel, story, or carousel).
-2. **Check container status** (required for video / reels — poll until `FINISHED`).
-3. **Publish the container.**
+2. **Publish the container** with its exact container ID; publish waits up to 90s for video processing.
+3. **If the video is still processing**, call `instagram_container_status_check(container_id=...)` once and end your turn. It waits up to 90s in the background and wakes you with the status: on `FINISHED`, publish; on `IN_PROGRESS`, call it again, at most 4 status checks in all, then report the post as unpublished with its container ID; on `ERROR` or `EXPIRED`, stop and report it.
 4. **Verify** by listing recent media.
 
 ### Single photo post
@@ -121,10 +122,6 @@ instagram_reel_containers_create(
     cover_url="https://example.com/cover.jpg",   # Optional cover image
     share_to_feed=True,
 )
-
-# MUST poll status for video content
-instagram_container_status_check(container_id="<container_id>")
-# Wait until status_code == "FINISHED", poll once per minute, max 5 minutes
 
 instagram_media_publish(creation_id="<container_id>")
 ```

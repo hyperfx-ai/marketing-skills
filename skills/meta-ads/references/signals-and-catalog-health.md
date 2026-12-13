@@ -11,7 +11,7 @@ except the ones marked **approval**.
 | `meta_ads_dataset_stats_list` | Event counts a pixel received (`dataset_id`, `start_time`, `end_time`, optional `aggregation`, `event`, `event_source`) |
 | `meta_ads_dataset_quality_get` | Event Match Quality per web event, with coverage, freshness and dedupe feedback (`dataset_id`) |
 | `meta_ads_dataset_da_checks_list` | Meta's dynamic-ads setup checks on the pixel |
-| `meta_ads_pixel_event_rules_list`, `meta_ads_pixel_parameters_list` | The Events Manager rules and parameter extractors, read only |
+| `meta_ads_pixel_event_rules_list` | Read pixel event rules. View parameter extractors in Events Manager. |
 
 To compare two periods, call `meta_ads_dataset_stats_list` once per period.
 `event` applies only with `aggregation="custom_data_field"`; the default
