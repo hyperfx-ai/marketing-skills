@@ -1,0 +1,3 @@
+# Require org admin review for workflow and repository governance changes
+/.github/workflows/ @Thembahank @jaspershine @SunsetSage
+/.github/CODEOWNERS @Thembahank @jaspershine @SunsetSage

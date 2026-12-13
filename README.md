@@ -35,10 +35,11 @@ Every tool in a skill is named by its canonical tool name, and that one name wor
 
 | Surface | Find a tool | Run it |
 | --- | --- | --- |
-| MCP client | `search("<what you want to do>")`, `describe("<name>")` | `call("<name>", {...})` |
+| Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
+| MCP client | `search("<what you want to do>")`, `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
 | Hyper CLI | `hyperai search "..."`, `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
 
-The Hyper MCP lists six tools (`search`, `describe`, `call`, `connections_list`, `connections_use`, `info`); every other tool runs through `call`. A client that sends a tool name directly still works.
+The Hyper MCP lists `search`, `describe`, `call_read`, `call_write`, `call_destructive`, `result_read` and `info`. The default server also lists `connections_list`, `connections_use`, `skills_search` and `skills_read`. Every other tool runs through the call tool of its access class. A client that sends a tool name directly still works.
 
 ## Install
 
@@ -154,6 +155,10 @@ npx skills add hyperfx-ai/marketing-skills -s seo-research -g
 /plugin marketplace add hyperfx-ai/marketing-skills
 /plugin install hyper-marketing@hyperfx-marketing-skills
 
+# Codex CLI plugin marketplace (installs skills + Hyper MCP)
+codex plugin marketplace add https://github.com/hyperfx-ai/marketing-skills
+codex plugin add hyper-marketing@hyperfx-marketing-skills
+
 # manual copy
 cp -r skills/google-ads ~/.claude/skills/         # Claude Code
 cp -r skills/google-ads ~/.agents/skills/         # Cursor / Codex / generic
@@ -170,8 +175,11 @@ git submodule add https://github.com/hyperfx-ai/marketing-skills.git .agents/mar
 marketing-skills/
 ├── .claude-plugin/plugin.json          # Claude Code plugin manifest
 ├── .claude-plugin/marketplace.json    # Claude Code plugin marketplace catalog
+├── .codex-plugin/plugin.json           # OpenAI Codex plugin manifest
+├── .agents/plugins/marketplace.json    # OpenAI Codex plugin marketplace catalog
 ├── .mcp.json                          # Hyper MCP server config (bundled with plugin)
-├── .github/workflows/validate.yml     # CI: validate-skills.sh on PRs
+├── .github/workflows/validate.yml     # CI: skill & manifest validation on PRs
+├── assets/icon.png                    # Codex plugin icon
 ├── skills/                             # one folder per skill
 │   ├── <skill>/SKILL.md
 │   └── <skill>/references/*.md         # progressive disclosure on larger skills
