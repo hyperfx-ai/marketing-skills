@@ -1,29 +1,36 @@
 # Partnership Ads
 
 Use this workflow for Meta Partnership Ads, branded-content ads, creator-post
-promotion, and Instagram Partnership Ad codes. These tools use the Meta
-Business connection in Hyper; they do not use the separate Instagram organic
+promotion, and Instagram Partnership Ad codes. These tools use the Meta Ads
+integration in Hyper; they do not use the separate Instagram organic
 publishing toolkit or publish an organic post to the advertiser's profile.
+For a post published by the advertiser's own Instagram account, use
+[instagram-post-boost.md](instagram-post-boost.md) instead.
 
 ## Requirements and permissions
 
 Confirm the user has selected the intended Meta ad account, Facebook Page, and
-Instagram professional account. The Meta connection needs `ads_management` for
-ad creation plus the relevant Partnership Ads permissions:
+Instagram professional account.
 
-- `facebook_branded_content_ads_brand`
-- `instagram_branded_content_ads_brand`
-- `instagram_basic`
-- `pages_show_list`
-- `pages_read_engagement`
+Before any Partnership Ads workflow, call `meta_ads_partnership_readiness_check`
+(no arguments, read-only). It reads the connected token's grants and returns
+`ready`, `missing`, `declined`, and `granted`. It checks `ads_management`,
+`business_management`, `instagram_basic`,
+`instagram_branded_content_ads_brand`, `facebook_branded_content_ads_brand`,
+`pages_show_list`, `pages_read_engagement`, and `pages_manage_ads`.
+
+- `ready: true` with an empty `missing` list: continue.
+- `ready: false`: stop. Report the `missing` and `declined` permissions and
+  tell the user to reconnect Meta Business in Hyper and accept them. Do not
+  call discovery, validation, or create tools until a new check returns
+  `ready: true`.
+- `success: false`: report its `error` and stop.
 
 Reading user comments on managed Page posts additionally requires
-`pages_read_user_content`.
+`pages_read_user_content`, which the readiness check does not cover.
 
-If the tools are present but Meta returns a permission error, call
-`meta_ads_health_check`, report the missing permission, and tell the user to
-reconnect Meta after the permission is approved and added to the app's Facebook
-Login for Business configuration. Do not switch to the Instagram toolkit.
+If a later call still returns a permission error, run the readiness check again
+and report the result. Do not switch to the Instagram toolkit.
 
 ## Pick the correct workflow
 
@@ -36,7 +43,9 @@ Login for Business configuration. Do not switch to the Instagram toolkit.
 
 Never send an existing post or ad code to `meta_ads_partnership_ad_validate` or
 `meta_ads_partnership_ad_create`. Those tools build a new creative and require
-exactly one ad-account media reference: `image_hash` or `video_id`.
+exactly one ad-account media reference: `image_hash` or `video_id`. Never send
+an `image_hash` or `video_id` to the existing-post tools; they take
+`source_post_id` or `partnership_ad_code`.
 
 ## Identity invariant
 
@@ -96,6 +105,9 @@ Meta validation remains authoritative.
    - Instagram ad code: pass `platform="instagram"`,
      `partnership_ad_code`, `creator_instagram_user_id`, `brand_page_id`, and
      `brand_instagram_user_id`.
+   - Leave `ad_format` at its default `1` (creator and brand handles) unless
+     the user asks for another identity header: `2` is creator only, `3` is
+     Instagram-only dynamic identity.
 4. For a website/Traffic ad set, pass the user-approved `destination_url` and
    `call_to_action_type` to both validation and creation. Do not invent a URL
    or silently switch ad sets to avoid this requirement.
@@ -103,10 +115,17 @@ Meta validation remains authoritative.
 6. Show its review summary and Meta validation result. Continue only if the
    identities, content, destination, ad account, campaign, and ad set match the
    user's request.
-7. Only when the user requested creation, call
+7. Only when the user requested creation and approved the review, call
    `meta_ads_partnership_existing_post_create` with the same reviewed values.
 8. Report the returned ad ID, creative ID, and `PAUSED` status. Fetch a preview
-   with `meta_ads_ad_previews_get` before any later activation.
+   with `meta_ads_ad_previews_get(creative_ids=[creative_id])` before any later
+   activation.
+
+If creation fails with `Instagram Video Must Be Uploaded To Facebook`, ask the
+user to approve `meta_ads_partnership_video_upload` with the ad account and the
+same `partnership_ad_code` or Instagram media ID (`source_instagram_media_id`).
+It registers the creator's video in the ad account without the source file.
+Then validate again before you retry creation. Do not use it for new media.
 
 The ad code authorizes paid promotion of the creator's content. Passing it does
 not activate anything and does not publish the post to the advertiser's
@@ -122,11 +141,15 @@ Facebook or Instagram feed.
 3. Show and verify the creator Page/Instagram identity, advertiser sponsor
    Page/Instagram identity, destination, ad account, campaign, and ad set.
 4. Call `meta_ads_partnership_ad_validate` with exactly one of `image_hash` or
-   `video_id`, plus the destination, copy, CTA, and verified identities.
-5. Show the validation review. Only when the user requested creation, call
-   `meta_ads_partnership_ad_create` with the same reviewed values.
-6. Report the ad ID, creative ID, and `PAUSED` status. Fetch a preview before
-   any later activation.
+   `video_id`, plus `destination_url`, `message`, `headline`, the CTA, and the
+   verified identities (`creator_page_id` is required). If the asset also has a
+   9:16 rendition, pass it as `vertical_image_hash` or `vertical_video_id`.
+5. Show the validation review. Only when the user requested creation and
+   approved the review, call `meta_ads_partnership_ad_create` with the same
+   reviewed values and an `ad_name`.
+6. Report the ad ID, creative ID, and `PAUSED` status. Fetch a preview with
+   `meta_ads_ad_previews_get(creative_ids=[creative_id])` before any later
+   activation.
 
 ## Prelaunch review
 
@@ -146,6 +169,10 @@ product, or subject shown in the creative belongs to the intended advertiser.
 Inspect the creative/source content and compare it with the user's brief and
 selected sponsor. If the content cannot be inspected, say so and require the
 user to verify it. Stop on any content/account mismatch.
+
+Both create tools and `meta_ads_partnership_video_upload` require approval in
+Hyper chat and Tasks, but a CLI call runs at once. On every surface, get the
+user's explicit approval of this review before the call.
 
 Successful create calls always return a `PAUSED` ad. Do not activate it unless
 the user explicitly approves after reviewing the preview.
