@@ -133,7 +133,7 @@ GTM has a 4-stage workflow that exists for a reason — bypass it and you'll pub
 
 4. Publish         ← make the version live
    google_tag_manager_version_publish(accountsId="123", containersId="456", versionsId="13")
-   (asks the user to approve; a Hyper Google sign-in lacks the publish scope, so publish in the GTM UI or on a Pipedream connection)
+   (requires approval. If Google refuses the request, check the account’s publish access and reconnect Tag Manager if the publish scope is missing.)
 ```
 
 **Never edit directly in the default workspace** if more than one person uses the container. Create a named workspace, do the work, version + publish, delete the workspace.

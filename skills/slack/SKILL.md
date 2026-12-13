@@ -1,6 +1,6 @@
 ---
 name: slack
-description: Slack messaging, file sharing, Block Kit formatting, and channel management. Use when the user wants to send Slack messages, post rich Block Kit layouts, share files, react, or manage channels and members.
+description: Slack messaging, file sharing, Block Kit formatting, canvases, and channel management. Use when the user wants to send Slack messages, post rich Block Kit layouts, share files, read or edit Slack canvases, react, or manage channels and members.
 use_cases:
   - Send messages in Slack channels
   - Upload and share files in Slack
@@ -8,12 +8,16 @@ use_cases:
   - Format messages with Block Kit
   - Manage Slack channels and threads
   - Search Slack messages
+  - Read and edit Slack canvases
 triggers:
   - slack
   - channel
   - message
+  - schedule a Slack message
+  - Slack DM
   - upload file
   - block kit
+  - slack canvas
 requires_toolkits:
   - slack_toolkit
 suggested_toolkits: []
@@ -71,12 +75,12 @@ When you generate an image (e.g., via `images_generate`), the result includes a 
 
 1. Generate the image using the image generation tool
 2. Note the `file_id` from the result
-3. Call `slack_files_upload` with that `file_id`, the current `channel_id`, and `thread_ts`
+3. Call `slack_files_upload` with that `file_id`, the current channel id as `channels`, and `thread_ts`
 
 **Example workflow:**
 - User asks: "Generate an image of a sunset"
 - You call the image generation tool, which returns `file_id: "abc123"`
-- You then call `slack_files_upload(channel_id="C...", file_id="abc123", thread_ts="...")`
+- You then call `slack_files_upload(channels="C...", file_id="abc123", thread_ts="...")`
 - Now the image appears in Slack
 
 Do NOT just say "Here's your image" without uploading it. The user will see nothing.
@@ -84,8 +88,7 @@ Do NOT just say "Here's your image" without uploading it. The user will see noth
 ### Sharing Other Files
 
 For any file you want to share (documents, CSVs, etc.), use `slack_files_upload` with either:
-- `file_id`: For files already in the system
-- `file_path`: For local files
+- `file_id`: For files already in the system. The tool takes no file path.
 - `content`: For text content to upload as a file
 
 ## Message Formatting
@@ -202,6 +205,34 @@ Available styles: `bold`, `italic`, `strike`, `code`
 | Add a reaction | `slack_reactions_add` |
 | Pin a message | `slack_messages_pin` |
 | Search messages | `slack_messages_search` |
+| Schedule a message | `slack_messages_schedule` |
+| List scheduled messages | `slack_scheduled_messages_list` |
+| Delete a scheduled message | `slack_scheduled_messages_delete` |
+| Open a DM or group DM | `slack_conversations_open` |
+
+### Scheduled Messages and DMs
+
+- The Hyper app posts scheduled messages. Use `slack_messages_schedule`. Pass `post_at` as a future ISO 8601 time with the user's timezone offset or as Unix seconds. If you do not know the user's timezone, ask before you schedule. Slack schedules at most 120 days ahead.
+- `slack_scheduled_messages_list` returns only pending messages scheduled by the Hyper app. Before deleting one, confirm the message with the user. A deleted scheduled message cannot come back.
+- To message one person or a small group privately, open the conversation with `slack_conversations_open` (1 to 8 user IDs), then post with `slack_messages_send` to the returned channel ID.
+
+## Slack Canvases
+
+A Slack canvas is a document inside Slack. Its ID starts with `F`.
+
+1. Read a canvas as Markdown with `slack_canvases_content_get`.
+2. To change one part, find its section ID with `slack_canvases_sections_list`. Filter by heading type (`any_header`, `h1`, `h2`, `h3`), by other section types such as `list` or `table`, or by text.
+3. Change the canvas with `slack_canvases_update`, one operation per call: `insert_at_start`, `insert_at_end`, `insert_before`, `insert_after`, `replace` (one section), `delete` (one section), or `rename`.
+4. Create a canvas from Markdown with `slack_canvases_create`. By default it opens as a tab in the current Slack conversation. Outside Slack, pass the intended conversation ID as `channel_id`. Confirm the audience before creating the tab. Set `channel_canvas=true` only for the channel's own canvas.
+
+If a canvas tool says the canvas scopes are missing, ask the user to reconnect Slack at [https://app.hyperfx.ai/apps](https://app.hyperfx.ai/apps). If it says the app cannot see the canvas, ask the user to share the canvas with the channel or with the Hyper app.
+
+| Action | Tool |
+|--------|------|
+| Read a canvas | `slack_canvases_content_get` |
+| Find section IDs | `slack_canvases_sections_list` |
+| Create a canvas | `slack_canvases_create` |
+| Edit a canvas | `slack_canvases_update` |
 
 ## Channel Management Quick Reference
 
