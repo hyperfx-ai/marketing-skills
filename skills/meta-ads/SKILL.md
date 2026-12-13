@@ -1,6 +1,6 @@
 ---
 name: meta-ads
-description: Plan and create Meta (Facebook + Instagram) advertising campaigns end-to-end via the Hyper MCP, defaulting to Advantage+ automation. Use when the user wants to launch Meta ads, Facebook ads, Instagram ads, Advantage+ campaigns, carousel ads, dynamic creative ads, set up Meta conversion tracking, analyze performance, audit a Meta ads account, or build Meta performance dashboards. Also triggers on phrases like meta campaign, facebook campaign, advantage+, or meta account audit.
+description: Plan and manage Meta (Facebook and Instagram) advertising through Hyper MCP. Use when the user wants to launch campaigns, boost the brand's own Instagram post, set up conversion tracking, analyze performance, audit an ad account, or build dashboards. Default to Advantage+ for new campaigns.
 requires_toolkits:
   - meta_ads
 icon: meta_ads
@@ -63,6 +63,7 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Group | Tools |
 | --- | --- |
 | Discovery | `connections_info` (Hyper chat), `meta_ads_adaccount_list`, `meta_ads_owned_pages_list`, `meta_ads_pages_search`, `meta_accounts_list`, `meta_ads_instagram_accounts_list` |
+| Own Instagram posts (conditional) | `meta_ads_instagram_media_list`, `meta_ads_instagram_post_boost` |
 | Health & sync | `meta_ads_health_check`, `meta_ads_health_get` |
 | Tracking assets | `meta_ads_ad_pixels_list`, `meta_ads_ad_pixels_get`, `meta_ads_dataset_quality_get`, `meta_ads_dataset_stats_list`, `meta_ads_custom_audiences_list`, `meta_ads_lookalike_audiences_list`, `meta_ads_targeting_search` |
 | Step-by-step creation (preferred) | `meta_ads_campaign_create`, `meta_ads_adset_create`, `meta_ads_ad_create`, `meta_ads_ad_images_upload`, `meta_ads_creative_create` |
@@ -76,6 +77,8 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Catalog health & feeds | `meta_ads_catalog_health_get`, `meta_ads_catalog_diagnostics_list`, `meta_ads_catalog_data_sources_list`, `meta_ads_catalog_event_stats_list`, `meta_ads_catalog_batch_status_get`, `meta_ads_product_item_list` (with `filter`), `meta_ads_catalog_event_source_list`, `meta_ads_catalog_event_source_create`, `meta_ads_catalog_event_source_delete`, `meta_ads_event_source_catalogs_list`, `meta_ads_product_feed_rule_list`, `meta_ads_product_feed_rule_create`, `meta_ads_product_feed_rule_delete`, `meta_ads_product_feed_upload_list`, `meta_ads_product_feed_upload_create`, `meta_ads_product_feed_upload_errors_list` |
 | Experiments | `meta_ads_ad_study_list`, `meta_ads_ad_study_get`, `meta_ads_ad_study_create`, `meta_ads_ad_study_update`, `meta_ads_ad_study_delete`, `meta_ads_ad_account_ad_study_list`, `meta_ads_ad_study_cell_list`, `meta_ads_ad_study_objective_list` |
 | Site research | `firecrawl_branding_extract`, `firecrawl_screenshots_create` |
+
+The two own-post tools are conditional. Read their live MCP descriptors before use. If either is absent, explain that the own-post workflow is unavailable in this environment; do not substitute an unrestricted Graph request.
 
 CLI users: translate tool names with the `hyper-cli` skill (`hyperai search "<tool name>"`).
 
@@ -140,6 +143,7 @@ Every task follows this sequence. Do not skip steps.
 | Create an awareness or engagement campaign | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: [references/campaigns/awareness-engagement.md](references/campaigns/awareness-engagement.md) |
 | Create an app promotion campaign | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: [references/campaigns/app-promotion.md](references/campaigns/app-promotion.md) |
 | Create a campaign (any objective) | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: the matching `references/campaigns/*.md` above |
+| List the brand's Instagram posts or boost one into an existing ad set | [references/instagram-post-boost.md](references/instagram-post-boost.md) |
 | Analyze performance / query insights | [references/analytics.md](references/analytics.md) |
 | Audit an account / find optimization opportunities | [references/account-audit.md](references/account-audit.md) |
 | Set up automated rules (auto-pause, budget guards, alerts) | [references/automated-rules.md](references/automated-rules.md) |
