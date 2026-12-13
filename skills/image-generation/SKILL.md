@@ -2,7 +2,7 @@
 name: image-generation
 description: Generate images from text, edit or compose with reference images, and adapt one design cleanly across multiple aspect ratios. Use when the user asks to generate an image, create a static ad creative, do an image-to-image edit, render text inside an image, or produce a print-quality poster.
 metadata:
-  version: 2.1.0
+  version: 2.2.0
 requires_toolkits:
   - image_gen
 icon: image_gen
@@ -23,7 +23,25 @@ Hyper Chat, Hyper CLI, and the full Hyper MCP endpoint expose image tools. Some 
 | --- | --- | --- |
 | Hyper Chat | `search_tools(queries=["<tool or action>"])` | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | Use the `call_with` entry from `describe` to choose `call_read("<name>", {...})`, `call_write`, or `call_destructive` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe image_gen images_generate --parameters`) | `hyperai call <name> --json '{...}'` |
+
+If an image tool is not found: in Hyper Chat, pass toolkit id `image_gen` to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
+
+## Before you generate: brief, then route
+
+Gather context before choosing a tool: the request and earlier turns, attached files (raster `png`/`jpg`/`webp` can be references; SVG, PDF, and JSON cannot until converted), brand files, outputs the user already approved, and the live descriptor of the tool. Keep a short brief of deliverable, ratios, subject, references, exact on-image text, brand, and style, noting for each whether it came from the user, a file, an approved output, or a default.
+
+Start with the outcome, audience and action the customer wants. Match the brand and product to the request. Keep approved claims, protected elements, budget and deliverables separate from guesses. Distinguish product sources from style examples. Recent explicit instructions update earlier preferences. Resolve conflicts that change the work before spending credits.
+
+| The brief shows | Do this |
+| --- | --- |
+| Clear objective and enough inputs | Execute within scope. Use sensible defaults for minor choices. For ideas or copy alone, answer without rendering. |
+| Plausible objectives or choices that materially change the work | Ask one focused question. Compare feasible options by audience, message, supporting facts, effort and drawback, even if they use the same tool. Recommend the strongest fit and explain why. Keep model settings internal unless the user needs them. |
+| A required input is absent | First look for it in the matching brand, thread and attachments. Ask for only the missing item and explain why it matters. Continue independent work. Never invent a claim or substitute another product. |
+| Only an acknowledgement ("thanks", "looks good") or a repeat of a finished request | Reply or point to the existing output. Do not generate again. |
+| A revision | Edit only the requested output. Keep approved details and design identity. Use the relevant image file as a reference. For a clip edit, preserve the existing footage and sound unless asked to change them. |
+
+Use the answer to update the same brief. Resume without repeating intake. Before repeating a request, check its known job with `tool_job_read` or a known video operation with `videos_status_check`. If a submission times out without an ID, explain the risk of a second charge. Resubmit only with the user’s agreement. Send only fields in the live schema. [Creative brief](../ad-creative-generation/references/creative-brief.md).
 
 ## Call shape
 

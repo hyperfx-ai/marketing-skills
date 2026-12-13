@@ -23,7 +23,25 @@ The six video editing tools marked **Hyper Chat only** require an active Hyper C
 | --- | --- | --- |
 | Hyper Chat | `search_tools(queries=["<tool or action>"])` | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | Use the `call_with` entry from `describe` to choose `call_read("<name>", {...})`, `call_write`, or `call_destructive` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe video_generation_toolkit videos_generate --parameters`) | `hyperai call <name> --json '{...}'` |
+
+If a video tool is not found: in Hyper Chat, pass toolkit id `video_generation_toolkit` to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
+
+## Before you generate: brief, then route
+
+Gather context before choosing a tool: the request and earlier turns, attached files (a start frame must be a stored raster image; a video to review must be a stored video file), brand files, outputs the user already approved, and the live descriptor of the tool. Keep a short brief of deliverable (clip, UGC, edit), duration, ratio, subject, start frame or references, script or captions, and style, noting for each whether it came from the user, a file, an approved output, or a default.
+
+Start with the outcome, audience and action the customer wants. Match the brand and product to the request. Keep approved claims, protected elements, budget and deliverables separate from guesses. Distinguish product sources from style examples. Recent explicit instructions update earlier preferences. Resolve conflicts that change the work before spending credits.
+
+| The brief shows | Do this |
+| --- | --- |
+| Clear objective and enough inputs | Execute within scope. Use sensible defaults for minor choices. For ideas or copy alone, answer without rendering. |
+| Plausible objectives or choices that materially change the work | Ask one focused question. Compare feasible options by audience, message, supporting facts, effort and drawback, even if they use the same tool. Recommend the strongest fit and explain why. Keep model settings internal unless the user needs them. |
+| A required input is absent | First look for it in the matching brand, thread and attachments. Ask for only the missing item and explain why it matters. Continue independent work. Never invent a claim or substitute another product. |
+| Only an acknowledgement ("thanks", "looks good") or a repeat of a finished request | Reply or point to the existing output. Do not generate again. |
+| A revision | Edit only the requested output. Keep approved details and design identity. Use the relevant image file as a reference. For a clip edit, preserve the existing footage and sound unless asked to change them. |
+
+Use the answer to update the same brief. Resume without repeating intake. Before repeating a request, check its known job with `tool_job_read` or a known video operation with `videos_status_check`. If a submission times out without an ID, explain the risk of a second charge. Resubmit only with the user’s agreement. Send only fields in the live schema. Before delivery, check the clip's real dimensions and duration against the brief; a provider can return a near-ratio size or an extra frame. [Wait for completion](references/generation.md#wait-for-completion), [Creative brief](../ad-creative-generation/references/creative-brief.md).
 
 ## Tool surface
 
@@ -56,10 +74,13 @@ The six video editing tools marked **Hyper Chat only** require an active Hyper C
 
 Use `question` for a specific review request. It takes precedence over the preset prompt.
 
-For a generated clip, wait for completion and take the `video_file_id` from the completed result. Pass that value as `file_id` to the review call. [Waiting for generation](references/generation.md#wait-for-completion)
+For a generated clip, wait for completion and read `video_file_id` or, on a cached result, `video.file_id`. If both are missing, keep the operation ID and recover the file before continuing. Never regenerate just to recover an ID. Pass that value as `file_id` to the review call. [Waiting for generation](references/generation.md#wait-for-completion)
 
 ```python
-review = videos_analyze(file_id=completed.video_file_id, analysis_type="quality_review")
+clip_id = getattr(completed, "video_file_id", None) or getattr(getattr(completed, "video", None), "file_id", None)
+if not clip_id:
+    raise ValueError("Keep the operation ID and recover the saved file before continuing.")
+review = videos_analyze(file_id=clip_id, analysis_type="quality_review")
 ```
 
 ## Routing table

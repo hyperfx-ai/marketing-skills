@@ -77,4 +77,4 @@ Pass these JSON arguments to `ugc_videos_create`.
 }
 ```
 
-If the response contains `background_job.job_id`, poll `tool_job_read` for the result. If the result contains a pending `operation_id`, poll `videos_status_check`. Use the completed `video_file_id` for review and editing. The generation result also includes `mode`, `style_template`, `product_name`, `hook`, `storyboard`, and `compiled_prompt`. [Waiting for generation](generation.md#wait-for-completion)
+If the response contains `background_job.job_id`, poll `tool_job_read` for the result. If the result contains a pending `operation_id`, poll `videos_status_check`. Use the completed `video_file_id` or the cached `video.file_id` for review and editing. The generation result also includes `mode`, `style_template`, `product_name`, `hook`, `storyboard`, and `compiled_prompt`. [Waiting for generation](generation.md#wait-for-completion)
