@@ -18,6 +18,7 @@ End-to-end competitor research and monitoring. Define the set, pull from every p
 
 | Request | Send them to |
 | --- | --- |
+| Workspace has the **Competitors plugin** installed (`<plugins>` lists `competitors` or `/skills/competitors/SKILL.md` is in `<available-skills>`) | [`competitors`](/skills/competitors/SKILL.md) — follow its `references/find-competitors.md` suggest-and-ask flow and background `Refresh competitors` task instead of ad-hoc Firecrawl or `marketing_queries_start` scraping |
 | Competitor *paid ads* (Facebook / Instagram active ads) | [`meta-ads-library`](../meta-ads-library) |
 | Pure SEO / keyword research with HyperSEO as the primary surface | [`seo-research`](../seo-research) — uses the same HyperSEO toolkit but goes much deeper on keyword work |
 | Generating *creative* (images / copy) for a comparison campaign once the intel is in | [`ad-creative-generation`](../ad-creative-generation) |
@@ -67,7 +68,7 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 ## Critical rules
 
 1. **Public-only data.** Never scrape behind login walls or paywalls. If a target is gated, stop and surface that — don't try to bypass.
-2. **Pick the competitor set before scraping.** 3–5 competitors is the sweet spot. 10+ produces an unreadable brief and burns scraper credits. If the user doesn't have a list, run `hyperseo_competitors_search(domain=<their_domain>)` first to surface the top organic competitors, then confirm the set with them.
+2. **Pick the competitor set before scraping.** 3–5 competitors is the sweet spot. 10+ produces an unreadable brief and burns scraper credits. If the user doesn't have a list, run `hyperseo_competitor_domains_search(domain=<their_domain>, limit=15)` alongside a quick company `web_search` to surface the top direct competitors with basic brand info and why each competes, then confirm which ones to research before scraping sites or pulling ads.
 3. **Snapshot, then diff.** First run is just a baseline — there's nothing to compare against. The value compounds on the second and third runs (what changed in pricing, what new posts went up, who lost rank). Make this expectation clear when the user runs it for the first time.
 4. **HyperSEO is credit-metered.** Be intentional. Don't loop `hyperseo_domain_overview_get` over 12 competitors when you only need 4. Each call has cost — batch and cache.
 5. **Apify scrapers can be slow and rate-limited.** Don't kick off 8 scrapes in parallel. Sequence them, and surface partial results to the user as they arrive instead of waiting for the full run.

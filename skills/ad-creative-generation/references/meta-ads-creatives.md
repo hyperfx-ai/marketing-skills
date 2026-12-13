@@ -44,13 +44,12 @@ Don't rely on the description for critical info — it's often hidden.
 
 | Spec | Requirement |
 |------|-------------|
-| Aspect ratio | 1:1 (recommended) or 4:5 |
+| Aspect ratio | 1:1 or 4:5 |
 | Resolution | 1080x1080 (1:1) or 1080x1350 (4:5) |
 | File type | JPG or PNG |
 | Max file size | 30MB |
-| Text overlay | Less than 20% of image area |
 
-4:5 takes more vertical space in the feed, increasing visibility. Use 1:1 for broad compatibility.
+4:5 takes more vertical space in the feed, increasing visibility. Use 1:1 for broad compatibility. Keep in-image text short and legible; the copy fields carry the detail.
 
 ### Story / Reel Ads (Facebook + Instagram)
 
@@ -60,9 +59,7 @@ Don't rely on the description for critical info — it's often hidden.
 | Resolution | 1080x1920 |
 | File type | JPG or PNG (image), MP4 or MOV (video) |
 | Max file size | 30MB (image), 4GB (video) |
-| Safe zone | Keep key content in center 1080x1420 area |
-
-Leave ~250px clear at top (profile bar) and bottom (CTA bar).
+| Safe zone | Keep the top 250px (profile bar) and bottom 340px (CTA and caption area) clear of key content |
 
 ### Right Column (Facebook Desktop)
 
@@ -88,8 +85,8 @@ Carousel ads display up to 10 scrollable cards, each with its own image, headlin
 | Spec | Requirement |
 |------|-------------|
 | Cards | 2-10 |
-| Aspect ratio | 1:1 (required for carousel) |
-| Resolution | 1080x1080 per card |
+| Aspect ratio | 1:1 or 4:5 (keep every card the same) |
+| Resolution | 1080x1080 (1:1) or 1080x1350 (4:5) per card |
 | Headline per card | 40 characters recommended |
 | Description per card | 20 characters recommended |
 | Link per card | Each card can link to a different URL |
@@ -99,23 +96,12 @@ Carousel ads display up to 10 scrollable cards, each with its own image, headlin
 - **Product showcase** — each card features a different product
 - **Feature walkthrough** — each card explains one feature / benefit
 - **Story arc** — cards tell a sequential story that builds to a CTA
-- **Social proof series** — each card shows a different testimonial
+- **Social proof series** — each card shows a different verified testimonial
 - **Before / after** — alternate between problem and solution cards
 
-### Generating Carousel Images
+### Generating Carousel Cards
 
-Generate all cards in a single batch. Each card should have the brand logo, a short headline for that card's feature, and a relevant product screenshot.
-
-```python
-images_generate(
-    requests=[
-        {"prompt": "Card 1 for [company]. Logo at top. Headline: '[feature 1]'. Below: product screenshot showing [feature 1 UI]. Match brand style.", "reference_images": [logo_id, screenshot_id]},
-        {"prompt": "Card 2 for [company]. Logo at top. Headline: '[feature 2]'. Below: product screenshot showing [feature 2 UI]. Same style as card 1.", "reference_images": [logo_id, screenshot_id]},
-        {"prompt": "Card 3 for [company]. Logo at top. Headline: '[feature 3]'. Below: product screenshot showing [feature 3 UI]. Same style as card 1.", "reference_images": [logo_id, screenshot_id]},
-    ],
-    quality="high"
-)
-```
+Generate each card as its own `1:1` or `4:5` visual with `images_generate` (pass multiple items in `requests`, or pass card 1's `file_id` as a style reference for cards 2–N) so the set reads as a cohesive series. Keep logo position, type, and color treatment identical across cards.
 
 ## Creative Best Practices
 
@@ -148,67 +134,52 @@ The image and copy must tell the same story:
 - 4:5 aspect ratio takes maximum screen real estate
 - Hashtags in primary text can extend reach
 
-**Instagram Stories:**
+**Instagram Stories / Reels:**
 - Full-screen vertical format
-- First 3 seconds determine whether users swipe past
-- Swipe-up / link CTA must be visually prompted
+- First 3 seconds determine whether users skip
+- Prompt the tap visually toward the link sticker or CTA button
 - Keep text minimal — the visual does the work
 
 ## Generating Meta Ad Images
 
-Every creative needs three layers: **brand** (logo), **copy** (headline + subline), and **product** (realistic screenshot of the actual app). Use `brand.screenshot.description` to understand what the product UI looks like.
-
-### Feed Creative (1:1)
+Use `images_generate` directly with `ratios=["9:16", "4:5", "1:1"]`, `match_base=true`, and a `design_id` label. It generates one base visual (`4:5`) first and adapts `9:16` and `1:1` in parallel from it so all three sizes match and share one `design_id`, with no hardcoded banner overlays:
 
 ```python
 images_generate(
     requests=[{
         "prompt": (
-            "Social media ad creative for [company name]. "
-            "Top: the [company] logo. "
-            "Headline: '[headline from ad copy or site hero text]'. "
-            "Below: a clean, realistic product screenshot of [describe actual UI from brand.screenshot.description]. "
-            "Match the brand style from the references."
+            "Paid social static ad for [company name]. "
+            "Realistic shot of [actual product from brand.screenshot.description] matching the reference. "
+            "Clean brand headline '[headline]' positioned in the safe middle zone; "
+            "keep the top 15% and bottom 20% clear for 9:16 Stories/Reels UI. "
+            "Brand colors [hexes]. No fake CTA buttons or app chrome."
         ),
-        "reference_images": [brand.logo.file_id, brand.screenshot.file_id]
+        "reference_images": [product_or_screenshot_file_id, logo_file_id],
     }],
-    quality="high"
+    ratios=["9:16", "4:5", "1:1"],
+    match_base=True,
+    design_id="Morning Hydration Hero",
+    model="gpt-image-2.6-sunburst",
 )
 ```
 
-### Story Creative (9:16)
+### Text-heavy static designs
+
+When large, crisp typography or multi-block text is the focal point of the static ad, use `model="nano-banana-pro"`:
 
 ```python
 images_generate(
     requests=[{
         "prompt": (
-            "Vertical story ad creative for [company name]. "
-            "Top: the [company] logo. "
-            "Headline: '[headline]'. "
-            "Below: a realistic product screenshot of [describe actual UI]. "
-            "Match the brand style from the references."
+            "Editorial static ad for [company name]. Logo cleanly placed below the top safe zone. "
+            "Large crisp headline: '[headline]'. "
+            "Below: realistic product shot of [actual product]. Match the brand palette from the references."
         ),
-        "reference_images": [brand.logo.file_id, brand.screenshot.file_id]
+        "reference_images": [logo_file_id, product_or_screenshot_file_id],
     }],
-    quality="high"
-)
-```
-
-### Text-Heavy Creative (headlines in image)
-
-When the creative needs large, readable text baked into the image, use Nano Banana for better text rendering:
-
-```python
-images_generate(
-    requests=[{
-        "prompt": (
-            "Ad creative for [company name]. "
-            "Logo at top. Large headline: '[headline]'. "
-            "Below: realistic product screenshot of [describe actual UI]. "
-            "Match the brand style from the references."
-        ),
-        "reference_images": [brand.logo.file_id, brand.screenshot.file_id]
-    }],
-    aspect_ratio="1:1",
+    model="nano-banana-pro",
+    ratios=["9:16", "4:5", "1:1"],
+    match_base=True,
+    design_id="Headline Test 1",
 )
 ```
