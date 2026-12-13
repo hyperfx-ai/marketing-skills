@@ -1,15 +1,15 @@
 ---
 name: meta-ads
-description: Plan and manage Meta (Facebook and Instagram) advertising through Hyper MCP. Use when the user wants to launch campaigns, boost the brand's own Instagram post, set up conversion tracking, analyze performance, audit an ad account, or build dashboards. Default to Advantage+ for new campaigns.
+description: Plan and manage Meta (Facebook and Instagram) advertising through Hyper MCP. Use when the user wants to launch campaigns, boost the brand's own Instagram post, run Partnership Ads or branded-content ads, promote creator posts, use Instagram Partnership Ad codes, set up conversion tracking, analyze performance, audit an ad account, or build dashboards. Default to Advantage+ for new campaigns.
 requires_toolkits:
   - meta_ads
 icon: meta_ads
-short_description: Plan and create Meta ad campaigns with Advantage+ defaults, audits, and dashboards.
+short_description: Create Meta campaigns and Partnership Ads; audit performance and build dashboards.
 ---
 
 # Meta Ads
 
-Strategic guide for creating and managing Meta advertising campaigns, analyzing performance, and building dashboards from cached data. **Default to Advantage+** unless the user explicitly requests manual control.
+Strategic guide for creating and managing Meta advertising campaigns, Partnership Ads, performance analysis, and dashboards. **Default to Advantage+** unless the user explicitly requests manual control.
 
 ## Out of scope — defer to other skills
 
@@ -66,8 +66,10 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Own Instagram posts (conditional) | `meta_ads_instagram_media_list`, `meta_ads_instagram_post_boost` |
 | Health & sync | `meta_ads_health_check`, `meta_ads_health_get` |
 | Tracking assets | `meta_ads_ad_pixels_list`, `meta_ads_ad_pixels_get`, `meta_ads_dataset_quality_get`, `meta_ads_dataset_stats_list`, `meta_ads_custom_audiences_list`, `meta_ads_lookalike_audiences_list`, `meta_ads_targeting_search` |
-| Step-by-step creation (preferred) | `meta_ads_campaign_create`, `meta_ads_adset_create`, `meta_ads_ad_create`, `meta_ads_ad_images_upload`, `meta_ads_creative_create` |
+| Step-by-step creation (preferred) | `meta_ads_campaign_create`, `meta_ads_adset_create`, `meta_ads_ad_create`, `meta_ads_ad_images_upload`, `meta_ads_ad_videos_upload`, `meta_ads_creative_create` |
 | Read & preview | `meta_ads_campaign_get`, `meta_ads_campaigns_search`, `meta_ads_adset_list`, `meta_ads_ad_sets_list`, `meta_ads_adset_get`, `meta_ads_ad_list`, `meta_ads_list`, `meta_ads_ad_get`, `meta_ads_creative_list`, `meta_ads_creative_get`, `meta_ads_custom_audience_get`, `meta_ads_ad_previews_get` |
+| Partnership Ads | `meta_ads_partnership_readiness_check`, `meta_ads_partnership_ad_partners_list`, `meta_ads_partnership_advertisable_content_list`, `meta_ads_partnership_ad_validate`, `meta_ads_partnership_ad_create`, `meta_ads_partnership_existing_post_validate`, `meta_ads_partnership_existing_post_create`, `meta_ads_partnership_video_upload` |
+| Managed Page content | `meta_ads_page_posts_list`, `meta_ads_page_post_comments_list` |
 | Insights & dashboards | `meta_ads_insights_get`, `data_apps_build`, `database_tables_list`, `database_tables_describe`, `database_query` |
 | Launch & edits | `meta_ads_campaigns_activate`, `meta_ads_campaign_update`, `meta_ads_adset_update`, `meta_ads_ad_update` |
 | Automated rules | `meta_ads_adrule_create`, `meta_ads_adrule_list`, `meta_ads_adrule_get`, `meta_ads_adrule_update`, `meta_ads_adrule_delete`, `meta_ads_adrule_history_list` |
@@ -100,6 +102,8 @@ CLI users: translate tool names with the `hyper-cli` skill (`hyperai search "<to
 
 > **ALWAYS START PAUSED**: Create campaigns with `status="PAUSED"`. Never launch live without user review.
 
+> **PARTNERSHIP ADS USE DEDICATED TOOLS**: Read [references/partnership-ads.md](references/partnership-ads.md). Call `meta_ads_partnership_readiness_check` first and stop if `ready` is false. Existing creator posts and Instagram Partnership Ad codes use `meta_ads_partnership_existing_post_validate` and `meta_ads_partnership_existing_post_create`. Newly uploaded media uses `meta_ads_partnership_ad_validate` and `meta_ads_partnership_ad_create` and requires exactly one `image_hash` or `video_id`. Both create tools make a `PAUSED` ad and need the user's approval first. Never swap the creator publishing identity with the brand sponsor identity.
+
 > **BUILD STEP BY STEP**: Create campaigns with the individual tools — `meta_ads_campaign_create` → `meta_ads_adset_create` → `meta_ads_creative_create` → `meta_ads_ad_create`, capturing each id from the previous response. (The old blueprint tools were removed.) The tools validate requests before sending — campaign objective rules, bid-strategy/bid-amount pairing, billing-event/optimization-goal compatibility, budget coherence — but objective-specific ad-set fields (`optimization_goal`, `promoted_object`) are YOUR responsibility: match them to the campaign objective using the reference file for the campaign type.
 
 > **REGULATED ADVERTISERS NEED `special_ad_categories`**: For gambling, financial, housing, employment, credit, or political advertisers, declare the category on `meta_ads_campaign_create` (e.g. `special_ad_categories=["ONLINE_GAMBLING_AND_GAMING"]`). For HOUSING, EMPLOYMENT, FINANCIAL_PRODUCTS_SERVICES or ISSUES_ELECTIONS_POLITICS, also set `special_ad_category_country` (e.g. `["US"]`).
@@ -124,7 +128,7 @@ Every task follows this sequence. Do not skip steps.
 
 1. **Identify the goal** — creation, analysis, or both?
 2. **Check the routing table** before calling any tools
-3. **Make a written plan** — state campaign type, budget in cents, optimization goal, and sequence of steps; show it before acting
+3. **Make a written plan** — state campaign type, budget in cents, optimization goal, and sequence of steps; for Partnership Ads also state source type, creator, sponsor, ad account, ad set, and destination; show it before acting
 4. **Execute step by step** by the campaign file, whose rules list the constraints of its type. Read a section of [references/constraints.md](references/constraints.md) only when a step names it
 5. **Show ad previews** before activation
 6. **Activate only when the user approves** using `meta_ads_campaigns_activate(campaign_id, recursive=True)` for the campaign you just built
@@ -144,6 +148,10 @@ Every task follows this sequence. Do not skip steps.
 | Create an app promotion campaign | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: [references/campaigns/app-promotion.md](references/campaigns/app-promotion.md) |
 | Create a campaign (any objective) | Plan: [references/discovery.md](references/discovery.md). Build, after the user approves the plan: the matching `references/campaigns/*.md` above |
 | List the brand's Instagram posts or boost one into an existing ad set | [references/instagram-post-boost.md](references/instagram-post-boost.md) |
+| Discover authorized partners or eligible partner content | [references/partnership-ads.md](references/partnership-ads.md) |
+| Validate or create a Partnership Ad from an existing post or ad code | [references/partnership-ads.md](references/partnership-ads.md) |
+| Validate or create a new Partnership Ad from uploaded media | [references/partnership-ads.md](references/partnership-ads.md) |
+| Read managed Facebook Page posts or comments | [references/partnership-ads.md](references/partnership-ads.md#managed-page-content) |
 | Analyze performance / query insights | [references/analytics.md](references/analytics.md) |
 | Audit an account / find optimization opportunities | [references/account-audit.md](references/account-audit.md) |
 | Set up automated rules (auto-pause, budget guards, alerts) | [references/automated-rules.md](references/automated-rules.md) |
