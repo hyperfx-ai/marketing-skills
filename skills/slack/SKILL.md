@@ -12,6 +12,8 @@ triggers:
   - slack
   - channel
   - message
+  - schedule a Slack message
+  - Slack DM
   - upload file
   - block kit
 requires_toolkits:
@@ -36,10 +38,11 @@ Every tool in this skill is named by its canonical tool name. Run it with the ca
 
 | Surface | Find a tool | Run it |
 | --- | --- | --- |
-| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call("<name>", {...})` |
+| Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
+| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
 | Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
 
-If a tool is not found, its integration is not connected or not enabled for the workspace: stop and tell the user which integration to connect.
+If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolkits` and pass it to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 
 ## When NOT to Respond
 
@@ -208,8 +211,8 @@ Available styles: `bold`, `italic`, `strike`, `code`
 
 ### Scheduled Messages and DMs
 
-- Schedule with `slack_messages_schedule`. Pass `post_at` as a time with the user's timezone offset, for example `2026-10-06T09:00:00+02:00`. If you do not know the user's timezone, ask before you schedule. Slack schedules at most 120 days ahead.
-- Before you delete a scheduled message, list them with `slack_scheduled_messages_list` and confirm the message with the user. A deleted scheduled message cannot come back.
+- The Hyper app posts scheduled messages. Use `slack_messages_schedule`. Pass `post_at` as a future ISO 8601 time with the user's timezone offset or as Unix seconds. If you do not know the user's timezone, ask before you schedule. Slack schedules at most 120 days ahead.
+- `slack_scheduled_messages_list` returns only pending messages scheduled by the Hyper app. Before deleting one, confirm the message with the user. A deleted scheduled message cannot come back.
 - To message one person or a small group privately, open the conversation with `slack_conversations_open` (1 to 8 user IDs), then post with `slack_messages_send` to the returned channel ID.
 
 ## Channel Management Quick Reference

@@ -1,21 +1,32 @@
 ---
 name: ad-creative-generation
-description: Generate on-brand ad creatives — visuals + copy — for Google, Meta (Facebook / Instagram), and other paid platforms via the Hyper MCP. Extracts brand identity from a website, writes ad copy variants, and produces brand-consistent images using reference-based image generation. Use when the user asks for ad creative, ad copy variants, RSA headlines, Meta ad creative, display ads, carousel ads, or A/B test variants.
+description: Generate on-brand ad creative for Meta, Google, and other paid platforms - copy variants, creative concepts, and multi-ratio static or video ads. Works through the Hyper MCP, and still delivers copy, concepts, and visual briefs without Hyper. Use when the user asks for ad creative, ad copy variants, RSA headlines, Meta ad creative, display ads, carousel ads, or A/B test variants.
 metadata:
-  version: 1.1.0
+  version: 2.1.0
 requires_toolkits:
   - image_gen
+  - ad_creatives
+  - video_generation_toolkit
+  - firecrawl_toolkit
 icon: image_gen
-short_description: Brand extraction, ad copy variants, and on-brand images for Google and Meta placements.
+short_description: Ad copy variants, creative concepts, and multi-ratio static or video ads (9:16, 4:5, 1:1, 1.91:1).
 ---
 
 # Ad Creative Generation
 
-Generate ad creatives — both visuals and copy — that match a brand's identity. This skill orchestrates brand extraction, copywriting, and image generation into a single workflow.
+Write ad copy variants, pitch creative concepts, and produce ratio-sized static or video ads that match a brand. The workflow is the same everywhere: gather brand context, write copy, pick a concept, generate creatives directly with the model, and review before delivery.
+
+> **Brand files.** In a Hyper workspace, brand files live under `/files/<brand-slug>/`:
+> - `brand-context.md` — positioning, audience, voice, and verified proof. Owned by the `brand-context` skill; this skill only reads it.
+> - `brand-kit.json` (optional) — visual tokens: logo, colors, fonts, product photos. See `references/brand-extraction.md`.
+>
+> `creative_concepts_generate` reads `brand-kit.json`, and only when a kit exists does it also read `brand-context.md` (through the kit's `context` field or the sibling path). When calling `images_generate`, read both files and pass the brand tokens, references, and visual direction directly in the prompt and `reference_images`. Outside Hyper, use whatever brand doc or details the user provides.
 
 ## Requirements
 
-This skill assumes the [Hyper MCP](https://app.hyperfx.ai/mcp) is connected to your agent so the tools below are available. Brand extraction also requires Firecrawl to be configured under your Hyper integrations.
+- **[Hyper MCP](https://app.hyperfx.ai/mcp)** for brand extraction (`firecrawl_branding_extract`), static ads (`images_generate`), concepts and video/1.91:1 packs (`creative_concepts_generate`, `ad_creatives_generate`), and video generation (`videos_generate`, `ugc_videos_create`). All are built into Hyper; there is no separate integration to connect.
+- **Optional:** the Hyper Ads app (https://app.hyperfx.ai/apps) to save finished creatives into Hyper Ads Creatives (via the Save to Creatives button in chat or `save_to="creatives"` on `ad_creatives_generate`).
+- **Without Hyper:** Steps 0–2 work fully as text, and Step 3 produces ratio-ready creative briefs for the user's own design or image tool.
 
 ### How to run the tools in this skill
 
@@ -23,160 +34,157 @@ Every tool in this skill is named by its canonical tool name. Run it with the ca
 
 | Surface | Find a tool | Run it |
 | --- | --- | --- |
-| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call("<name>", {...})` |
+| Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
+| MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
 | Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
 
-If a tool is not found, its integration is not connected or not enabled for the workspace: stop and tell the user which integration to connect.
+If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolkits` and pass it to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 
 ## Tool surface
 
 | Group | Tools |
-|-------|-------|
+| --- | --- |
+| Brand files (Hyper workspace) | `files_list`, `files_read`, `files_create` |
 | Brand extraction | `firecrawl_branding_extract` |
-| Competitor ads | `marketing_queries_start`, `marketing_queries_continue` (stream `ads.meta_library`) |
-| Image generation (default) | `images_generate` (`model="gpt-image-2"`) |
-| Image generation (text-heavy) | `images_generate` (`model="nano-banana-pro"`) |
-| Image generation (photoreal product shots) | `images_generate` (`model="seedream-4.5"`) |
+| Competitor ads (optional) | `marketing_queries_start`, `marketing_queries_continue` (stream `ads.meta_library`) |
+| Static ad creatives (primary) | `images_generate` (background; supports `ratios`, `match_base`, `design_id`) |
+| Concept brainstorming | `creative_concepts_generate` |
+| Video ad packs and Google Display `1.91:1` | `ad_creatives_generate`, `videos_generate`, `ugc_videos_create` |
 
-For deeper image-tool selection guidance see the `image-generation` skill. To turn finished creatives into running campaigns see `google-ads` and `meta-ads`.
+For detailed image model selection see `image-generation`; for video models and post-production see `video-generation`. To launch finished creatives see `google-ads` and `meta-ads`.
 
 ## Out of scope
 
-- Picking the right image model when the task isn't ad creative — use `image-generation`.
-- Creating, launching, or budgeting actual ad campaigns — use `google-ads`, `meta-ads`, `tiktok-ads`, `pinterest-ads`, or `amazon-ads`.
-- Searching live competitor ads — use `meta-ads-library`. To read the Meta ads of a known competitor by its domain or Meta page in one query, use `marketing_queries_start` with the `ads.meta_library` stream; a repeated query within a day reads the stored run at no cost.
+- General image work that isn't an ad creative — use `image-generation`.
+- Creating, launching, or budgeting campaigns — use `google-ads`, `meta-ads`, `tiktok-ads`, `pinterest-ads`, or `amazon-ads`.
+- Broad competitor ad research — use `meta-ads-library` or `competitor-intel`.
+- Writing or rebuilding `brand-context.md` — use `brand-context`.
 
-## Critical rules
+## Workflow
 
-- **Always extract branding first** before generating visuals for a website/brand.
-- **Always pass both logo and screenshot** as reference images — SVG logos are auto-converted to PNG.
-- **DO NOT display image URLs** — they are automatically shown in chat.
-- **Read `brand.screenshot.description`** to understand the product — never guess from the company name.
-- **Default to logo + headline + product screenshot** for SaaS / product ads unless the user requests a different style.
-- **Use `model="gpt-image-2"` for the initial ad creative by default** — with reference images for branded work, or without for loose first-pass concepts.
-- **Do not default to `model="nano-banana-pro"` for the first creative pass** — use it when the user explicitly asks or when readable text inside the image is the main requirement.
-- **Set `aspect_ratio` to the placement** — `1:1` (feed), `9:16` (story), `16:9` (banner) — and `quality` (`"draft" | "standard" | "high"`); `images_generate` takes those, not raw pixel sizes.
-- **Respect character limits** — Google RSA headlines are 30 chars, descriptions 90 chars; Meta primary text is 125 chars visible.
-- **Change one variable per variant** so test results are attributable.
-- **Match aspect ratio to placement** — feed is 1:1, story is 9:16 (use `1024x1536`), banner is 16:9 (use `1536x1024`).
+### Step 0 — Gather brand context (never skip)
 
-## Routing Table
+**With Hyper workspace file tools (`files_list` / `files_read`):**
 
-Based on what the user needs, read the appropriate reference file:
+1. List `/files/` and check for `/files/<brand-slug>/brand-kit.json` and `brand-context.md` for the requested brand.
+2. **Both exist for this brand:** read them, then ask only for campaign details (offer, goal, target ratios).
+3. **Several folders contain `brand-kit.json`:** read the right brand's kit and pass `brand_kit_path="/files/<brand-slug>/brand-kit.json"` whenever calling `creative_concepts_generate` or `ad_creatives_generate`.
+4. **The only `brand-kit.json` belongs to a different brand:** do not let any tool auto-apply it. Gather the new brand's details instead.
+5. **Only `brand-context.md` exists:** use the positioning, audience, voice rules, banned words, and verified proof directly in your prompts and `brief`.
+6. **Only `brand-kit.json` exists:** ask for audience, offer, proof points, and words to avoid, or suggest running `brand-context`.
+7. **Neither exists:** ask for the website URL or brand assets. For physical products, also ask for real product photos so generation does not invent packaging.
+   - With a URL, call `firecrawl_branding_extract(url=...)` and read `brand.screenshot.description` to learn what the product really is. Never guess from the company name.
+   - If extraction fails (`success` is false) or there is no URL, ask for a PNG/JPG logo, 2–3 hex colors, headline and body fonts, product photos, and a one-sentence product description.
+   - If the user wants to skip brand setup, proceed unbranded and say so.
+   - Save `/files/<brand-slug>/brand-kit.json` only after the user confirms the extracted or supplied visual tokens (schema v1 in `references/brand-extraction.md`). Never create or overwrite `brand-context.md` here; suggest running `brand-context` if the user wants a persistent narrative brand doc.
 
-| User Need | Reference |
-|-----------|-----------|
-| "Extract branding from this site" / brand colors, logo | `references/brand-extraction.md` |
-| "Write ad copy" / headlines / variants / hooks | `references/ad-copy-frameworks.md` |
-| Google RSAs / display ads / Performance Max assets | `references/google-ads-creatives.md` |
-| Meta / Facebook / Instagram ads / carousel / stories | `references/meta-ads-creatives.md` |
+**Outside Hyper (no workspace file tools):** ask the user for their brand doc, website URL, or a quick 5-point intake: product one-liner, target audience, offer, visual colors and fonts, proof points and words to avoid. Do not mention `/files/` paths.
 
-When the task spans multiple areas (e.g., "create ad creatives for this website"), follow the full workflow below.
+### Step 1 — Write ad copy variants
 
-## Core Workflow
+1. **Hook variants** — number-led, question, pain-point, benefit-first, social proof.
+2. **Body variants** — problem-agitate-solve, feature-benefit, before-after.
+3. **CTA variants** — matched to funnel stage (Learn More, Get Started, Shop Now, Book a Demo).
 
-### Phase 1: Brand Extraction
+Change one variable per variant so results are attributable. Ground every claim in verified proof from the brand context; if the proof isn't there, the copy doesn't make the claim. Platform limits and copy rules: `references/google-ads-creatives.md` and `references/meta-ads-creatives.md`. Frameworks, variant grouping, and A/B pairing: `references/ad-copy-frameworks.md`.
 
-Call `firecrawl_branding_extract` with the website URL. This single call returns branding data, a saved logo, and a website screenshot:
+### Step 2 — Generate concepts (optional for brainstorming)
 
-```python
-brand = firecrawl_branding_extract(url="https://example.com")
+```json
+{
+  "brief": "Summer hydration launch for amateur runners; offer: 20% off first order",
+  "count": 4,
+  "formats": ["image"],
+  "brand_kit_path": "/files/acme/brand-kit.json"
+}
 ```
 
-The result contains:
-- `brand.logo.file_id` — logo image to use as reference
-- `brand.screenshot.file_id` — website screenshot to use as reference
-- `brand.branding` — colors, typography, spacing, personality
+Call `creative_concepts_generate` when the user wants structured concept options first (`count` `1`–`10`, default `5`; `formats` defaults to `["image"]`). Show the returned concepts and let the user pick before generating full sets. Without Hyper, present each concept as text: `title`, `angle`, `hook`, `visual_direction`, `headline`, `primary_text`, `call_to_action`.
 
-Both `logo` and `screenshot` are saved images ready to pass as `reference_images` to image generation tools. SVG logos are automatically converted to PNG, so always include the logo — no need to filter by format.
+### Step 3 — Generate creatives
 
-**For deeper guidance on brand extraction, read `references/brand-extraction.md`.**
+**Static ads (primary path — `images_generate`):** let the image model draw the complete static creative directly. No hidden HTML bars, banners, or CTA pills are stamped onto outputs.
 
-### Phase 2: Ad Copy Generation
-
-Using the brand personality, tone, and value proposition from the extraction, write ad copy variants. Structure copy by what's being tested:
-
-1. **Hook variants** — different opening angles (number-led, question, pain-point, benefit-first)
-2. **Body variants** — different messaging (social proof, feature highlight, urgency)
-3. **CTA variants** — different calls to action (Learn More, Shop Now, Get Started, Try Free)
-
-Change only one element per variant so results can be attributed to specific changes.
-
-**For copy frameworks, hook patterns, and variant strategy, read `references/ad-copy-frameworks.md`.**
-
-### Phase 3: Visual Creative Generation
-
-Generate ad images using brand assets as references. Always pass **both logo and screenshot** as reference images — SVG logos are automatically converted to PNG by the branding tool.
-
-**Read `brand.screenshot.description`** to understand what the product actually does and what the UI looks like. Do not guess from the company name.
-
-**Preferred first pass: `images_generate` with `model="gpt-image-2"`**
-
-#### Default approach (best practice for SaaS / product ads)
-
-By default, a strong ad creative has three layers: **brand** (logo), **copy** (headline), and **product** (realistic screenshot showing the core value prop). This is the recommended starting point when the user hasn't specified a creative direction. Use `model="gpt-image-2"` for this initial composition unless the user explicitly asks for another model or the image is primarily a text-rendering task.
-
-```python
-images_generate(
-    requests=[{
-        "prompt": (
-            "Social media ad creative for [company name]. "
-            "Top: the [company] logo. "
-            "Headline: '[headline from ad copy phase or site hero text]'. "
-            "Below the headline: a clean, realistic product screenshot of [describe the actual UI "
-            "based on brand.screenshot.description]. "
-            "Match the brand style from the references."
-        ),
-        "reference_images": [brand.logo.file_id, brand.screenshot.file_id]
-    }],
-    model="gpt-image-2",
-    aspect_ratio="1:1",
-    quality="high"
-)
+```json
+{
+  "requests": [
+    {
+      "id": "morning-stride",
+      "prompt": "Paid social static ad for Acme Hydration. Warm sunlit patio photography of a runner pouring cold citrus electrolytes into a frosted glass bottle, preserving the exact bottle silhouette and logo from the reference. Clean editorial headline near the upper-middle third in bold grotesque type (#111111): 'Hydrate faster after every run'. Keep the top 15% and bottom 20% clear of text and key subjects so 9:16 Stories/Reels UI never overlaps them. Brand palette #0F3D3E and #F4C430. No fake CTA buttons or platform chrome.",
+      "reference_images": ["<product photo file ID>", "<logo file ID>"]
+    }
+  ],
+  "ratios": ["9:16", "4:5", "1:1"],
+  "match_base": true,
+  "design_id": "Morning Stride",
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "standard",
+  "n": 1
+}
 ```
 
-#### Following user direction
+Key rules when calling `images_generate` for static ads:
 
-If the user asks for a specific creative style (lifestyle imagery, abstract, illustration, people using the product, etc.), follow their direction. The defaults above are a starting point, not a constraint. The reference images still supply brand consistency regardless of creative direction.
+- **Default social ratios:** `ratios=["9:16", "4:5", "1:1"]` produces exact `1080x1920`, `1080x1350`, and `1080x1080` assets. Omit ratios the user did not ask for.
+- **Matched multi-ratio set:** pass `match_base=true` when generating 2+ ratios of one concept so `images_generate` creates the base visual (`4:5` → `1:1` → `9:16`) first and adapts the other ratios in parallel from it in one tool call.
+- **Grouping with `design_id`:** pass a clean human label (such as the concept title `"Morning Stride"`) in `design_id` when sizes belong to the same design. They render as one matched-height row in chat and carry `design_id` straight into Hyper Ads Creatives when saved (while Hyper Ads assigns its own immutable Concept ID). Omit `design_id` for standalone or unrelated images.
+- **Model choice:**
+  - `gpt-image-2.6-sunburst` — default for branded static ads, product fidelity, and complex layouts.
+  - `nano-banana-pro` — best when large, crisp typography or multi-block text is the focal point.
+  - `nano-banana` / `nano-banana-2.1` — fast reference-preserving adaptations.
+  - `flux-3-image` — candid single-ratio photography/UGC with no references (`match_base=false`).
+- **Safe zones in the prompt:** for `9:16`, explicitly keep the top ~15% (`250px`) and bottom ~20% (`340px`) free of headlines, logos, and faces. Never ask for fake CTA buttons or app UI chrome unless the user explicitly asks for an in-image CTA — Meta and Google render native CTA buttons.
+- **References:** pass raster PNG/JPG/WebP file IDs or `/files/...` paths only (product photo, logo, screenshot). Never pass SVG or JSON files.
 
-#### Things to avoid (unless the user specifically asks)
+**Video ad packs or Google Display `1.91:1` (`1200x628`):**
 
-- Made-up visual elements (robot mascots, random platform logos, abstract graphics)
-- UI chrome (buttons, nav bars, form inputs) — ad platforms add their own CTAs
-- Guessing what the product does from the company name
-- Generic marketing clip art
+- For video ads, use `videos_generate` / `ugc_videos_create`, or `ad_creatives_generate(..., kind="video", placements=["9:16", "4:5", "1:1"], design_id="...")` to crop one clip cleanly across vertical, portrait, and square without hardcoded overlay bars.
+- For Google Display landscape (`1.91:1`, `1200x628`) paired with `1:1`, `ad_creatives_generate(..., kind="image", placements=["1:1", "1.91:1"], design_id="...")` renders directly via the image model and fits exact `1200x628` dimensions.
 
-## Visual Tool Selection
+| Ratio | Size | Use |
+| --- | --- | --- |
+| `"9:16"` | 1080x1920 | Stories and Reels; keep top 250px and bottom 340px clear |
+| `"4:5"` | 1080x1350 | Feed portrait (best mobile feed real estate) |
+| `"1:1"` | 1080x1080 | Feed square (also accepted for Google Display alongside 1200x1200) |
+| `"1.91:1"` | 1200x628 | Google Display landscape (`ad_creatives_generate`, images only) |
 
-| Scenario | Tool | Why |
-|----------|------|-----|
-| On-brand creative (default) | `images_generate` (`model="gpt-image-2"`) with logo + screenshot refs | Best default for the first branded concept |
-| Text-heavy creative (headlines in image) | `images_generate` (`model="nano-banana-pro"`) | Use only when text rendering inside the image is the main requirement |
-| Quick ideation / concept exploration | `images_generate` (`model="gpt-image-2"`) | Fast first-pass concepting with no references needed |
-| Iterative refinement of existing image | `images_generate` (`model="nano-banana"`) with the image as a reference | Edit a specific generated image |
-| Photoreal product shots / material detail | `images_generate` (`model="seedream-4.5"`) | Strong fabric/texture/spatial depth |
+**Without Hyper:** write one creative brief per ratio: dimensions, visual layout, exact copy placement, safe zones, and reference notes, ready for the user's design or image tool.
 
-## Platform Quick Reference
+### Step 4 — Review and deliver
 
-| Platform | Format | Image Size | Key Limits |
-|----------|--------|-----------|------------|
-| Meta Feed | 1:1 | 1080x1080 | Primary text: 125 chars visible |
-| Meta Story | 9:16 | 1080x1920 | Full screen, 15s max |
-| Meta Carousel | 1:1 | 1080x1080 | Up to 10 cards |
-| Google RSA | N/A (text only) | N/A | 15 headlines (30 chars), 4 descriptions (90 chars) |
-| Google Display | Various | 1200x628 | Responsive display ads |
+Inspect the generated assets against the brief before recommending launch: check product fidelity, text spelling/legibility, safe zones (`9:16` top/bottom clearance), and brand match. If one ratio looks off, regenerate just that ratio with `images_generate` using the winning ratio's `file_id` in `reference_images` and the same `design_id`.
 
-**For full platform specs, read `references/google-ads-creatives.md` or `references/meta-ads-creatives.md`.**
+**Delivery by surface:**
 
-## Ad Copy Variant Quick Reference
+- **Hyper Chat:** assets render automatically in chat; do not repeat raw image or video URLs in prose. Users can save any image or full `design_id` set to Hyper Ads Creatives with the Save to Creatives button (when Hyper Ads is installed).
+- **MCP / CLI:** list each asset's ratio, `design_id`, `file_id`, and returned `url` (or `path`) so the user can view or download it.
 
-When generating variants from existing top performers:
+## Quality gate
 
-1. Identify the winning elements: hook type, CTA, messaging angle, format
-2. Generate variants that preserve winning elements while changing one variable
-3. Group variants by what's being tested (hook, body, CTA)
-4. Pair variants for A/B testing — each pair should isolate one variable
+- No invented products, packaging, labels, mascots, or claims; never guess the product from the company name.
+- No fake UI chrome (buttons, nav bars, form fields) unless explicitly requested; ad platforms add their own native CTA.
+- Proof points only from `brand-context.md` or facts the user confirmed.
+- Character limits respected for every platform and field.
+- One variable per variant, with variants grouped by what they test.
+- Follow the user's style direction (UGC, lifestyle, editorial, illustration, testimonial); references still carry brand consistency.
 
-**For detailed frameworks, read `references/ad-copy-frameworks.md`.**
+## Platform quick reference
 
-- **Follow user direction** — if the user wants lifestyle, illustration, abstract, or any other style, follow their lead. The reference images still supply brand consistency regardless of creative direction.
+| Platform | Format | Size | Key limits |
+| --- | --- | --- | --- |
+| Meta Feed | 1:1 or 4:5 | 1080x1080 / 1080x1350 | Primary text ~125 chars visible; headline ~40 chars |
+| Meta Stories / Reels | 9:16 | 1080x1920 | Vertical full screen; keep top 250px and bottom 340px clear |
+| Meta Carousel | 1:1 or 4:5 | 1080x1080 / 1080x1350 | 2–10 cards |
+| Google RSA | Text only | — | Up to 15 headlines (30 chars), 4 descriptions (90 chars) |
+| Google Display | 1.91:1 and 1:1 | 1200x628 / 1200x1200 | Short headline 30, long headline 90, description 90 chars |
+
+## Routing table
+
+| User need | Reference |
+| --- | --- |
+| Brand colors, logo, extraction, `brand-kit.json` | `references/brand-extraction.md` |
+| Ad copy, headlines, hooks, variants, A/B pairs | `references/ad-copy-frameworks.md` |
+| Google RSAs, Display, Performance Max assets | `references/google-ads-creatives.md` |
+| Meta Feed, Stories, Reels, carousel | `references/meta-ads-creatives.md` |
+
+When the request spans several areas (for example "make ads for this website"), run the full workflow above.
