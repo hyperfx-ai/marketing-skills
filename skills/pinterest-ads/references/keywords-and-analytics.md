@@ -35,7 +35,7 @@ pinterest_ads_campaign_analytics_get(
 )
 ```
 
-**`granularity` values:** `TOTAL`, `DAY`, `HOUR`, `WEEKLY`, `MONTHLY`.
+**`granularity` values:** `TOTAL`, `DAY`, `HOUR`, `WEEK`, `MONTH`.
 
 **Common analytics columns:** `SPEND_IN_MICRO_DOLLAR`, `TOTAL_IMPRESSION`, `TOTAL_CLICKTHROUGH`, `CPC_IN_MICRO_DOLLAR`, `CPM_IN_MICRO_DOLLAR`, `CTR`, `ECTR`, `TOTAL_CONVERSIONS`, `TOTAL_CONVERSIONS_VALUE_IN_MICRO_DOLLAR`.
 
