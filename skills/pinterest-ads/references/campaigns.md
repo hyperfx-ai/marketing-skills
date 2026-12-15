@@ -208,7 +208,7 @@ pinterest_ads_create(
     creative_type="REGULAR",
     pin_id="<PIN_ID>",
     name="Spring Sale Ad",
-    status="ACTIVE",
+    status="PAUSED",
     destination_url="https://example.com/spring-sale",
 )
 ```
