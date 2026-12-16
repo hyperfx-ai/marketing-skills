@@ -5,7 +5,7 @@ Use the editing calls below in an active Hyper Chat conversation. On headless MC
 ## Narrated UGC
 
 1. Plan the hook, demonstration, and close. Include narration and captions when the brief calls for them.
-2. Generate each scene with `videos_generate` or make a structured creator clip with `ugc_videos_create`. Wait for each completed `video_file_id`. [Waiting for generation](generation.md#wait-for-completion)
+2. Generate each scene with `videos_generate` or make a structured creator clip with `ugc_videos_create`. Resolve each completed file ID from `video_file_id` or `video.file_id`. [Waiting for generation](generation.md#wait-for-completion)
 3. Check each scene with `videos_analyze`. For a continuous sequence, use the previous clip's last frame as the next start frame. Stitch multiple reviewed scenes in playback order. [Scene chaining](generation.md#chain-scenes)
 4. Add narration, then captions, so the captions reflect the finished audio. Add overlays if the brief needs them, then review the finished clip. [Post-production](post-production.md)
 
@@ -23,7 +23,10 @@ clip = videos_generate(
 Wait until `clip` holds the completed result. For a stitched sequence, use the completed stitch result as `clip` in the narration step.
 
 ```python
-review = videos_analyze(file_id=clip.video_file_id, analysis_type="quality_review")
+clip_id = getattr(clip, "video_file_id", None) or getattr(getattr(clip, "video", None), "file_id", None)
+if not clip_id:
+    raise ValueError("Keep the operation ID and recover the saved file before continuing.")
+review = videos_analyze(file_id=clip_id, analysis_type="quality_review")
 ```
 
 Once the clip passes review, add the requested narration and captions. This example uses the voiceover as the entire soundtrack. Choose `mode="mix"` to keep the original sound.
@@ -31,7 +34,7 @@ Once the clip passes review, add the requested narration and captions. This exam
 ```python
 audio = audio_speech_generate(text="Fill it, snap the lid shut, and you're ready to go.")
 narrated = videos_audio_add(
-    video_file_id=clip.video_file_id,
+    video_file_id=clip_id,
     audio_file_id=audio.file_id,
     mode="replace",
 )

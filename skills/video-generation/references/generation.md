@@ -32,7 +32,7 @@ Use the user's requested model when it supports the brief. Otherwise, start with
 | `resolution` | `"480p"`, `"720p"`, or `"768p"`. HeyGen maps `"720p"` to `"768p"`. Other models map `"768p"` to `"720p"`. Omni generation uses `720p`. |
 | `generate_audio` | Optional boolean (`true` by default on Veo, Grok, FLUX, and Seedance; set `false` for silent output). Omni always generates native audio, HeyGen generates speech automatically, and Runway outputs silent clips; those three ignore `generate_audio`. |
 
-For `4:5`, Hyper crops from `9:16` or `3:4`, depending on the model. Some models output `1:1` natively and others crop from `9:16`. If the crop fails, the original framing may be kept. For a multi-placement pack with overlays, use `ad_creatives_generate(kind="video")`. [Ad creative generation](../../ad-creative-generation/SKILL.md)
+For `4:5`, Hyper crops from `9:16` or `3:4`, depending on the model. Some models output `1:1` natively and others crop from `9:16`. If the crop fails, the original framing may be kept. Use `ad_creatives_generate` with a concept and `kind="video"` only for a new five-second pack where all crops preserve the subject, offer and captions. [Ad creative generation](../../ad-creative-generation/SKILL.md)
 
 ## Wait for completion
 
@@ -40,7 +40,9 @@ Use the same completion flow for `videos_generate` and `ugc_videos_create`.
 
 1. If the tool returns a `background_job.job_id`, poll `tool_job_read(job_id=...)` until the job finishes, then read the tool result.
 2. If the result has a pending `operation_id`, poll `videos_status_check(operation_id=...)` until it finishes. If the tool already returned a completed `video_file_id`, use it immediately.
-3. Pass the completed `video_file_id` to the next step. On failure, read the returned message and any `next_step` before retrying.
+3. For a completed operation, use `video_file_id` first, then `video.file_id`. A cached completion can have only the nested ID. Keep that ID for later steps. If neither is present, recover the saved file from the original result or workspace. Report the unresolved operation if recovery fails. Do not start a new generation to recover a file.
+4. Check the delivered file, not the request. One `9:16`, 8-second request returned `400x736` at 24 fps with 193 frames, which is neither exact `9:16` nor exactly 8 seconds. Read the real dimensions and duration before delivery. Crop or trim only when the subject, captions, and audio survive, and tell the user what changed. Never resize or cut silently.
+5. On failure, read the returned message and any `next_step` before retrying. A timeout with no job or operation ID can still leave a billable job. Do not resubmit until the user agrees after you explain that risk.
 
 ## Chain scenes
 
@@ -58,8 +60,11 @@ scene1 = videos_generate(
 Wait for `scene1` to hold the completed result. Review it, then capture its last frame. The capture tool also accepts `"first"` and `"middle"`.
 
 ```python
-review = videos_analyze(file_id=scene1.video_file_id, analysis_type="quality_review")
-frame = videos_frames_capture(video_file_id=scene1.video_file_id, frame_position="last")
+clip_id = getattr(scene1, "video_file_id", None) or getattr(getattr(scene1, "video", None), "file_id", None)
+if not clip_id:
+    raise ValueError("Keep the operation ID and recover the saved file before continuing.")
+review = videos_analyze(file_id=clip_id, analysis_type="quality_review")
+frame = videos_frames_capture(video_file_id=clip_id, frame_position="last")
 scene2 = videos_generate(
     prompt="Continue the lift into a close-up as the thumb snaps the lid shut. The camera tracks upward.",
     image_file_id=frame.image.file_id,

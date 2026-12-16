@@ -2,7 +2,7 @@
 name: ad-creative-generation
 description: Generate on-brand ad creative for Meta, Google, and other paid platforms - copy variants, creative concepts, and multi-ratio static or video ads. Works through the Hyper MCP, and still delivers copy, concepts, and visual briefs without Hyper. Use when the user asks for ad creative, ad copy variants, RSA headlines, Meta ad creative, display ads, carousel ads, or A/B test variants.
 metadata:
-  version: 2.1.0
+  version: 2.2.0
 requires_toolkits:
   - image_gen
   - ad_creatives
@@ -14,7 +14,7 @@ short_description: Ad copy variants, creative concepts, and multi-ratio static o
 
 # Ad Creative Generation
 
-Write ad copy variants, pitch creative concepts, and produce ratio-sized static or video ads that match a brand. The workflow is the same everywhere: gather brand context, write copy, pick a concept, generate creatives directly with the model, and review before delivery.
+Write ad copy variants, pitch creative concepts, and produce ratio-sized static or video ads that match a brand. The workflow is the same everywhere: gather context into a creative brief, route (execute when clear, ask one focused question when not), write copy, generate creatives directly with the model, and review before delivery.
 
 > **Brand files.** In a Hyper workspace, brand files live under `/files/<brand-slug>/`:
 > - `brand-context.md` — positioning, audience, voice, and verified proof. Owned by the `brand-context` skill; this skill only reads it.
@@ -36,7 +36,7 @@ Every tool in this skill is named by its canonical tool name. Run it with the ca
 | --- | --- | --- |
 | Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe ad_creatives ad_creatives_generate --parameters`) | `hyperai call <name> --json '{...}'` |
 
 If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolkits` and pass it to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 
@@ -62,23 +62,40 @@ For detailed image model selection see `image-generation`; for video models and 
 
 ## Workflow
 
-### Step 0 — Gather brand context (never skip)
+### Step 0 — Build the creative brief, then route (never skip)
 
-**With Hyper workspace file tools (`files_list` / `files_read`):**
+Before any generation call, gather context and fill a creative brief: the request and earlier turns, attached files (raster or not), brand files, outputs the user already approved, and the live descriptor of each candidate tool. Record where each value came from.
+
+Start with the outcome, audience and action the customer wants. Match the brand and product to the request. Keep approved claims, protected elements, budget and deliverables separate from guesses. Distinguish product sources from style examples. Recent explicit instructions update earlier preferences. Resolve conflicts that change the work before spending credits.
+
+| The brief shows | Do this |
+| --- | --- |
+| Clear objective and enough inputs | Execute within scope. Use sensible defaults for minor choices. For ideas or copy alone, answer without rendering. |
+| Plausible objectives or choices that materially change the work | Ask one focused question. Compare feasible options by audience, message, supporting facts, effort and drawback, even if they use the same tool. Recommend the strongest fit and explain why. Keep model settings internal unless the user needs them. |
+| A required input is absent | First look for it in the matching brand, thread and attachments. Ask for only the missing item and explain why it matters. Continue independent work. Never invent a claim or substitute another product. |
+| Only an acknowledgement ("thanks", "looks good") | Reply briefly. Do not generate. |
+| A repeat of a request already done | Point to the existing output. Do not generate again. |
+| A revision | Edit only the requested output. Keep approved details and design identity. Use the relevant image file as a reference. For a clip edit, preserve the existing footage and sound unless asked to change them. |
+
+Use the answer to update the same brief. Resume without repeating intake. Before repeating a request, check its known job with `tool_job_read` or a known video operation with `videos_status_check`. If a submission times out without an ID, explain the risk of a second charge. Resubmit only with the user’s agreement. Send only fields in the live schema. [Creative brief](references/creative-brief.md).
+
+Read the matching brand's files when they exist. Ask for brand details only when the deliverable needs them and the thread, files, and attachments lack them. A clear copy-only request or a specific edit proceeds with what is available.
+
+**Brand context with Hyper workspace file tools (`files_list` / `files_read`):**
 
 1. List `/files/` and check for `/files/<brand-slug>/brand-kit.json` and `brand-context.md` for the requested brand.
-2. **Both exist for this brand:** read them, then ask only for campaign details (offer, goal, target ratios).
+2. **Both exist for this brand:** read them, then ask only for campaign details the brief still lacks and the work depends on (offer, goal, target ratios), in one question.
 3. **Several folders contain `brand-kit.json`:** read the right brand's kit and pass `brand_kit_path="/files/<brand-slug>/brand-kit.json"` whenever calling `creative_concepts_generate` or `ad_creatives_generate`.
 4. **The only `brand-kit.json` belongs to a different brand:** do not let any tool auto-apply it. Gather the new brand's details instead.
 5. **Only `brand-context.md` exists:** use the positioning, audience, voice rules, banned words, and verified proof directly in your prompts and `brief`.
-6. **Only `brand-kit.json` exists:** ask for audience, offer, proof points, and words to avoid, or suggest running `brand-context`.
-7. **Neither exists:** ask for the website URL or brand assets. For physical products, also ask for real product photos so generation does not invent packaging.
+6. **Only `brand-kit.json` exists:** if the work needs them, ask for audience, offer, proof points, and words to avoid, or suggest running `brand-context`.
+7. **Neither exists and the deliverable needs brand visuals or product fidelity:** ask for the website URL or brand assets. For physical products, also ask for real product photos so generation does not invent packaging.
    - With a URL, call `firecrawl_branding_extract(url=...)` and read `brand.screenshot.description` to learn what the product really is. Never guess from the company name.
-   - If extraction fails (`success` is false) or there is no URL, ask for a PNG/JPG logo, 2–3 hex colors, headline and body fonts, product photos, and a one-sentence product description.
+   - If extraction fails or there is no URL, request only the missing asset or fact needed for this deliverable.
    - If the user wants to skip brand setup, proceed unbranded and say so.
    - Save `/files/<brand-slug>/brand-kit.json` only after the user confirms the extracted or supplied visual tokens (schema v1 in `references/brand-extraction.md`). Never create or overwrite `brand-context.md` here; suggest running `brand-context` if the user wants a persistent narrative brand doc.
 
-**Outside Hyper (no workspace file tools):** ask the user for their brand doc, website URL, or a quick 5-point intake: product one-liner, target audience, offer, visual colors and fonts, proof points and words to avoid. Do not mention `/files/` paths.
+**Brand context outside Hyper (no workspace file tools):** when the deliverable needs brand details the thread lacks, ask for the most useful missing source, such as their brand doc, website URL or current product photo. Do not mention `/files/` paths.
 
 ### Step 1 — Write ad copy variants
 
@@ -138,7 +155,7 @@ Key rules when calling `images_generate` for static ads:
 
 **Video ad packs or Google Display `1.91:1` (`1200x628`):**
 
-- For video ads, use `videos_generate` / `ugc_videos_create`, or `ad_creatives_generate(..., kind="video", placements=["9:16", "4:5", "1:1"], design_id="...")` to crop one clip cleanly across vertical, portrait, and square without hardcoded overlay bars.
+- `ad_creatives_generate(kind="video")` renders one five-second master and crops it per placement. Use it only for a new five-second pack where every crop keeps the subject, offer, and captions visible. For any other length, use `videos_generate` with the requested `duration_seconds`, or `ugc_videos_create` for a creator brief. The `ad_placements` field guides framing for one clip. It does not produce separate exports. Preserve the requested duration and audio. Edit existing footage with a video editing tool instead of regenerating it. Tell the user before adding generations beyond the request.
 - For Google Display landscape (`1.91:1`, `1200x628`) paired with `1:1`, `ad_creatives_generate(..., kind="image", placements=["1:1", "1.91:1"], design_id="...")` renders directly via the image model and fits exact `1200x628` dimensions.
 
 | Ratio | Size | Use |
@@ -152,7 +169,7 @@ Key rules when calling `images_generate` for static ads:
 
 ### Step 4 — Review and deliver
 
-Inspect the generated assets against the brief before recommending launch: check product fidelity, text spelling/legibility, safe zones (`9:16` top/bottom clearance), and brand match. If one ratio looks off, regenerate just that ratio with `images_generate` using the winning ratio's `file_id` in `reference_images` and the same `design_id`.
+Inspect the generated assets against the brief before recommending launch: check product fidelity, text spelling/legibility, safe zones (`9:16` top/bottom clearance), and brand match. If one ratio looks off, regenerate just that ratio with `images_generate` using the winning ratio's `file_id` in `reference_images` and the same `design_id`. Treat the assets the user approves as `prior` in the brief: later revisions build on them (Step 0).
 
 **Delivery by surface:**
 
@@ -186,5 +203,6 @@ Inspect the generated assets against the brief before recommending launch: check
 | Ad copy, headlines, hooks, variants, A/B pairs | `references/ad-copy-frameworks.md` |
 | Google RSAs, Display, Performance Max assets | `references/google-ads-creatives.md` |
 | Meta Feed, Stories, Reels, carousel | `references/meta-ads-creatives.md` |
+| Brief fields, one-question options, missing inputs, revisions, retries | `references/creative-brief.md` |
 
 When the request spans several areas (for example "make ads for this website"), run the full workflow above.
