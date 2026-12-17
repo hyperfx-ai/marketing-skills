@@ -235,7 +235,7 @@ Data rules:
 - Meta returns metrics as strings. Cast each one to `number` in the loader `map`. Amounts are already in currency units; apply no scale.
 - `allowed` holds only presets from "Valid date presets" in [analytics.md](analytics.md). For reach breakdowns, use recent presets such as `last_30d` or `this_year`. Exclude `maximum`, `data_maximum` and `last_year`. Explicit ranges must start within the last 13 months. Declare the parameter on every dataset the filter should change.
 - `calc_sql` is one read-only SQLite SELECT over the table `data`. It reads one dataset and takes no parameters. Empty inputs can yield no rows or a row with blank totals. Guard ratios with `NULLIF(x, 0)`; a missing value shows as a dash.
-- Conversions are inside the `actions` list, one entry per `action_type`. Map `"actions": {"from": "actions"}` and sum one type in `calc_sql`: `(SELECT SUM(CAST(a.value ->> '$.value' AS REAL)) FROM json_each(data.actions) AS a WHERE a.value ->> '$.action_type' = '<action_type>')`. Always use `->>`, which returns unquoted text. The SQL check rewrites `json_extract(x, '$.k')` to `x -> '$.k'`, which returns quoted JSON text, so `= 'purchase'` never matches and every purchase, CPA and add-to-cart figure comes out null with no error. Read the real `action_type` values from your first call (`purchase` or `offsite_conversion.fb_pixel_purchase`, `add_to_cart` or `offsite_conversion.fb_pixel_add_to_cart`), and name the one you used in a `<hyper-note>`.
+- Conversions are inside the `actions` list, one entry per `action_type`. Map `"actions": {"from": "actions"}` and sum one type in `calc_sql`: `(SELECT SUM(CAST(a.value ->> '$.value' AS REAL)) FROM json_each(data.actions) AS a WHERE a.value ->> '$.action_type' = '<action_type>')`. Always use `->>`, which returns unquoted text; `->` returns quoted JSON text, so `'"purchase"'` never equals `'purchase'` and every purchase, CPA and add-to-cart figure comes out null with no error. Read the real `action_type` values from your first call (`purchase` or `offsite_conversion.fb_pixel_purchase`, `add_to_cart` or `offsite_conversion.fb_pixel_add_to_cart`), and name the one you used in a `<hyper-note>`.
 - Always declare `columns`. Only those columns leave the server, so a public snapshot carries no account ID or other raw field you did not choose.
 - The currency formats write `$`. For an account in another currency use the `decimal` format and put the currency code in each label. Never add amounts of two currencies.
 - For ranked ads with media, read `creative_performance` from the warehouse, or `meta_ads_ad_list` below for live-only fields, and show them in a `<hyper-creative-grid>` (see Creative grids). A `creatives` source reads the workspace's ad creatives and carries no performance metrics.
@@ -282,7 +282,7 @@ Read live-only fields (`inline_link_clicks`, `inline_link_click_ctr`, add-to-car
     }
   },
   "calc_sql": "SELECT name, campaign, cover, preview_url, spend, 100.0 * link_clicks / NULLIF(impressions, 0) AS link_ctr, COALESCE((SELECT SUM(CAST(a.value ->> '$.value' AS REAL)) FROM json_each(data.actions) AS a WHERE a.value ->> '$.action_type' = 'purchase'), 0) AS purchases, spend / NULLIF((SELECT SUM(CAST(a.value ->> '$.value' AS REAL)) FROM json_each(data.actions) AS a WHERE a.value ->> '$.action_type' = 'purchase'), 0) AS cpa FROM data WHERE spend > 0",
-  "columns": {"name": "text", "campaign": "text", "cover": "image", "preview_url": "text", "spend": "currency", "link_ctr": "percent", "purchases": "count", "cpa": "currency"},
+  "columns": {"name": "text", "campaign": "text", "cover": "image", "preview_url": "url", "spend": "currency", "link_ctr": "percent", "purchases": "count", "cpa": "currency"},
   "params": {"period": {"label": "Period", "allowed": ["last_7d", "last_30d", "last_90d"], "default": "last_30d"}},
   "max_age_minutes": 60
 }
@@ -302,15 +302,15 @@ Read live-only fields (`inline_link_clicks`, `inline_link_click_ctr`, add-to-car
 ```
 
 - Set `lowerIsBetter: true` on every cost: CPA, cost per purchase, cost per add to cart, CPC, CPM.
-- Set `limit` (12 to 15). The panel beside the chat is about 480 px wide and shows one card per row, so an unlimited grid grows into a very long page. Put the full list in a `<hyper-table image="cover">` under the grid.
-- Meta feed creatives are square (`1:1`) or `4:5`. Runtime 1.1.2 adds `ratio` on `<hyper-creative-grid>` (`ratio="1:1"` or `ratio="4:5"`) so square art is not cropped into tall tiles. Runtime 1.1.1 accepts `ratio` only on a single `<hyper-creative-card>`, and refuses it on the grid as an unknown attribute. When `artifacts_create` returns `invalid_attribute` for `ratio`, remove it and keep the default.
-- Runtime 1.1.2 adds the `url` column format, which shows a clickable "Open" link for `preview_url`. Runtime 1.1.1 refuses `url` (`invalid_dataset_spec` and `invalid_attribute`). On 1.1.1, declare the column as `text`.
+- Set `limit` (12 to 15). The panel beside the chat is about 480 px wide and shows two cards per row, so an unlimited grid still grows into a long page. Put the full list in a `<hyper-table image="cover">` under the grid.
+- Meta feed creatives are square (`1:1`) or `4:5`. Set `ratio` on `<hyper-creative-grid>` (`ratio="1:1"`, `ratio="4:5"`, or `ratio="auto"` to show each whole) so square art is not cropped into tall tiles.
+- Use the `url` column format for `preview_url` to render a clickable link showing the shortened host and path.
 
 ## Sharing
 
 A new dashboard is private. Publish with `artifacts_share(published=True)` only when the user asks. Public visitors read Frozen Snapshots of the projected `columns`, for the declared filter values only, and can never run a query. A dataset starts with `public_exposure: "none"`. Set `"public_exposure": "snapshot"` only on the datasets the user asked to show publicly, and tell them which those are and whose data becomes public. A live Meta dataset is frozen with the publisher's own Meta access.
 
-**Never set `csp.resource_domains` on a dashboard that will be published or shared.** A published artifact that declares `csp.resource_domains` (or `connect_domains`) is refused at publish, and a published page, or one holding a shared dataset, drops both keys when it is served. External images such as Meta `fbcdn` thumbnails then fail to load. For an agency or client share, show workspace CMS media (`cover_url` from `creative_performance`, or creatives saved to the workspace) or leave the cover out. Never add an external origin to make a public grid load.
+**Never set `csp.resource_domains` on a dashboard that will be published or shared.** A published artifact that declares `csp.resource_domains` (or `connect_domains`) is refused at publish, and a published page, or one holding a shared dataset, drops both keys when it is served. External images such as Meta `fbcdn` thumbnails then fail to load. For any published or shared view, show workspace CMS media (`cover_url` from `creative_performance`, or creatives saved to the workspace) or leave the cover out. Never add an external origin to make a public grid load.
 
 ---
 
