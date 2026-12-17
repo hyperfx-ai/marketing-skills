@@ -70,7 +70,7 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 | Read & preview | `meta_ads_campaign_get`, `meta_ads_campaigns_search`, `meta_ads_adset_list`, `meta_ads_ad_sets_list`, `meta_ads_adset_get`, `meta_ads_ad_list`, `meta_ads_list`, `meta_ads_ad_get`, `meta_ads_creative_list`, `meta_ads_creative_get`, `meta_ads_custom_audience_get`, `meta_ads_ad_previews_get` |
 | Partnership Ads | `meta_ads_partnership_readiness_check`, `meta_ads_partnership_ad_partners_list`, `meta_ads_partnership_advertisable_content_list`, `meta_ads_partnership_ad_validate`, `meta_ads_partnership_ad_create`, `meta_ads_partnership_existing_post_validate`, `meta_ads_partnership_existing_post_create`, `meta_ads_partnership_video_upload` |
 | Managed Page content | `meta_ads_page_posts_list`, `meta_ads_page_post_comments_list` |
-| Insights & dashboards | `meta_ads_insights_get`, `artifacts_templates_list`, `artifacts_templates_get`, `artifacts_create`, `artifacts_update`, `artifacts_display`, `database_tables_list`, `database_tables_describe`, `database_query` |
+| Insights & dashboards | `warehouse_models_describe`, `warehouse_models_query` (governed warehouse, first choice for dashboards), `meta_ads_insights_get`, `meta_ads_ad_list` (live ad fields), `artifacts_templates_list`, `artifacts_templates_get`, `artifacts_create`, `artifacts_update`, `artifacts_display`, `database_tables_list`, `database_tables_describe`, `database_query` |
 | Launch & edits | `meta_ads_campaigns_activate`, `meta_ads_campaign_update`, `meta_ads_adset_update`, `meta_ads_ad_update` |
 | Automated rules | `meta_ads_adrule_create`, `meta_ads_adrule_list`, `meta_ads_adrule_get`, `meta_ads_adrule_update`, `meta_ads_adrule_delete`, `meta_ads_adrule_history_list` |
 | Audiences (write) | `meta_ads_custom_audience_create`, `meta_ads_custom_audience_get`, `meta_ads_custom_audience_update`, `meta_ads_custom_audience_delete`, `meta_ads_custom_audience_users_add`, `meta_ads_custom_audience_users_remove`, `meta_ads_custom_audience_users_replace`, `meta_ads_custom_audience_adsets_list`, `meta_ads_custom_audience_ads_list` |
@@ -159,7 +159,7 @@ Every task follows this sequence. Do not skip steps.
 | Who changed what, what blocks delivery, what Meta recommends, which fields a tool accepts | [references/account-health.md](references/account-health.md) |
 | Pixel event volume, Event Match Quality, pixel sharing, catalog issues, feed rules and re-fetches | [references/signals-and-catalog-health.md](references/signals-and-catalog-health.md) |
 | Set up an A/B test or a conversion lift study, read its results | [references/experiments.md](references/experiments.md) |
-| Build a Meta dashboard | [references/analytics.md](references/analytics.md) → [references/dashboards.md](references/dashboards.md) |
+| Build a Meta dashboard or creative report Artifact | [references/dashboards.md](references/dashboards.md) (governed warehouse first, live Meta reads for fields it lacks) |
 | Analyze performance, then create a campaign | [references/analytics.md](references/analytics.md) → [references/discovery.md](references/discovery.md) → relevant campaign file |
 | Build a funnel / multiple campaigns at once (TOF/MOF/BOF) | [references/multi-campaign-funnel.md](references/multi-campaign-funnel.md) → [references/discovery.md](references/discovery.md) → per-tier campaign files |
 | Objective not yet known | [references/discovery.md](references/discovery.md) — discovery clarifies the goal |
