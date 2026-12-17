@@ -308,7 +308,7 @@ Read live-only fields (`inline_link_clicks`, `inline_link_click_ctr`, add-to-car
 
 ## Sharing
 
-A new dashboard is private. Publish with `artifacts_share(published=True)` only when the user asks. Public visitors read Frozen Snapshots of the projected `columns`, for the declared filter values only, and can never run a query. A dataset starts with `public_exposure: "none"`. Set `"public_exposure": "snapshot"` only on the datasets the user asked to show publicly, and tell them which those are and whose data becomes public. A live Meta dataset is frozen with the publisher's own Meta access.
+A new dashboard is private. Share or publish with `artifacts_share` only when the user asks, and tell them what audience and data will become visible first. Published views serve only the declared `columns` for allowed filter values and never grant direct access to the underlying Meta connection.
 
 **Never set `csp.resource_domains` on a dashboard that will be published or shared.** A published artifact that declares `csp.resource_domains` (or `connect_domains`) is refused at publish, and a published page, or one holding a shared dataset, drops both keys when it is served. External images such as Meta `fbcdn` thumbnails then fail to load. For any published or shared view, show workspace CMS media (`cover_url` from `creative_performance`, or creatives saved to the workspace) or leave the cover out. Never add an external origin to make a public grid load.
 
