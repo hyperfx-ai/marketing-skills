@@ -103,6 +103,17 @@ Discovery → audit account → research (objectives, audience, assets) → conf
 | `cpa_goal_value_in_micro_currency` must be a string | Pass as `"5000000"`, not `5000000`. |
 | `conversion_tag_id` must be a real tag from the account | List conversion tags first, then use an existing tag ID. |
 
+## Dashboards & Artifacts
+
+A dashboard is an Artifact (`artifacts_templates_get`, `artifacts_create`, `artifacts_display`): `<hyper-*>` blocks over datasets that the server runs for each viewer. The HTML holds no numbers. Pick each dataset's source in this order:
+
+1. **Governed warehouse first.** When `warehouse_models_query` is among your tools, build datasets on `paid_media_overview`, `campaign_performance` and `creative_performance` (with `cover_url` for grid covers). Filter with `{"dimension": "channel", "operator": "eq", "values": ["pinterest"]}`: every `platform_*` measure needs that single-channel filter. Give the window as `"date_range": {"last_days": "{{days}}"}` and pass `having: [{"measure": "spend", "operator": "gt", "value": 0}]` on spend datasets. Call `warehouse_models_describe` first for exact names.
+2. **Live Pinterest reads:** Pinterest is not yet a warehouse channel everywhere, so check `warehouse_models_describe` for a `pinterest` channel value first. When it has none, use a `tool` source on `pinterest_ads_campaign_analytics_get` and convert microcurrency once in the loader `map`.
+
+- Write `<hyper-creative-grid>` `metrics` as JSON and set `lowerIsBetter: true` on every cost (CPA, cost per purchase, cost per add to cart, CPC). Without it the grid tints the highest cost green. Set `limit` (12 to 15) and put the full list in a `<hyper-table image="cover">`.
+- Never fall back to a static `/files/*.json` dump, a `calc_sql` of literal `VALUES` metric rows, or a raw HTML blob of numbers. When no source runs, say so and answer in chat.
+- Never set `csp.resource_domains` on a dashboard that will be published or shared: publishing refuses it, and a shared page drops it. Use the warehouse `cover_url` (workspace CMS media) for covers, or leave the cover out.
+
 ## Safety Rules
 
 **Never:**

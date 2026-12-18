@@ -240,6 +240,17 @@ tiktok_ads_integrated_reports_get(
 - Conversion metrics (`conversion`, `cost_per_conversion`, `conversion_rate`, etc.) require a connected pixel and a configured conversion event.
 - `data_level` must match the dimension granularity: `AUCTION_AD` with `ad_id`, `AUCTION_ADGROUP` with `adgroup_id`, `AUCTION_CAMPAIGN` with `campaign_id`.
 
+## Dashboards & Artifacts
+
+A dashboard is an Artifact (`artifacts_templates_get`, `artifacts_create`, `artifacts_display`): `<hyper-*>` blocks over datasets that the server runs for each viewer. The HTML holds no numbers. Pick each dataset's source in this order:
+
+1. **Governed warehouse first.** When `warehouse_models_query` is among your tools, build datasets on `paid_media_overview`, `campaign_performance` and `creative_performance` (with `cover_url` for grid covers). Filter with `{"dimension": "channel", "operator": "eq", "values": ["tiktok"]}`: every `platform_*` measure needs that single-channel filter. Give the window as `"date_range": {"last_days": "{{days}}"}` and pass `having: [{"measure": "spend", "operator": "gt", "value": 0}]` on spend datasets. Call `warehouse_models_describe` first for exact names.
+2. **Live TikTok reads** for what `creative_performance` does not hold yet, such as website add-to-cart (`web_event_add_to_cart`) and purchase (`complete_payment`, `cost_per_complete_payment`) metrics: a `tool` source on `tiktok_ads_integrated_reports_get` with `"rows_path": "data.list"`, mapping `dimensions.ad_id` and `metrics.<name>` with `"cast": "number"`. Each viewer runs it with their own TikTok connection. A dataset reads one source and cannot join, so TikTok thumbnails come from a separate warehouse dataset on `creative_performance`. There is no `tiktok_ads_report_get`.
+
+- Write `<hyper-creative-grid>` `metrics` as JSON and set `lowerIsBetter: true` on every cost (CPA, cost per purchase, cost per add to cart, CPC). Without it the grid tints the highest cost green. Set `limit` (12 to 15) and put the full list in a `<hyper-table image="cover">`.
+- Never fall back to a static `/files/*.json` dump, a `calc_sql` of literal `VALUES` metric rows, or a raw HTML blob of numbers. When no source runs, say so and answer in chat.
+- Never set `csp.resource_domains` on a dashboard that will be published or shared: publishing refuses it, and a shared page drops it. Use the warehouse `cover_url` (workspace CMS media) for covers, or leave the cover out.
+
 ## Safety Rules
 
 **Never:**

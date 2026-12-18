@@ -89,14 +89,21 @@ Skip this phase for plain written reports. When the user asks for a dashboard, o
 
 A dashboard is an Artifact: body HTML made of `<hyper-*>` blocks plus declarative `datasets` that the server runs read-only. The HTML holds no numbers.
 
-1. Run the report's GAQL once with `google_ads_gaql_query`. When it returns no rows, tell the user and create nothing. Empty inputs can produce blank totals.
-2. Call `artifacts_templates_list`, and `artifacts_templates_get` for the blueprint that fits: `ads_overview` for an account view, `table_report` for rows, `tabbed_report` for several sections, `creative_leaderboard` for ranked creatives, else `analytics_overview` or `sales_pipeline`. Use the report recipe's own body when it fits better.
+Pick each dataset's source in this order:
+
+1. **Governed warehouse first.** When `warehouse_models_query` is among your tools, read campaign, keyword and search-term performance from the warehouse views (see [Warehouse data](#warehouse-data)). A warehouse dataset runs under each viewer's workspace grants and needs no personal Google Ads connection.
+2. **Live Google Ads reads** for what the warehouse does not hold: keyword and negative proposals, impression share, conversions by source, and any GAQL field outside the views. Use the registered tools `google_ads_search_term_proposals_get`, `google_ads_impression_share_get`, `google_ads_conversions_by_source_get` and `google_ads_gaql_query`. Each viewer runs these with their own Google Ads connection, or the sharer's.
+
+Never fall back to a static `/files/*.json` dump, a `calc_sql` of literal metric rows in `VALUES`, or a raw HTML blob of numbers. A `VALUES` list of fixed labels, such as funnel stage names, is fine.
+
+1. Run each source once with the dashboard's own arguments. When it returns no rows, tell the user and create nothing. Empty inputs can produce blank totals.
+2. Call `artifacts_templates_list`, and `artifacts_templates_get` for the blueprint that fits: `search_overview` for Search across the warehouse and live Google Ads (listed only when `warehouse_models_query` is on), `ads_overview` for an account view, `table_report` for rows, `tabbed_report` for several sections, `creative_leaderboard` for ranked creatives, else `analytics_overview` or `sales_pipeline`. Use the report recipe's own body when it fits better.
 3. Call `artifacts_create` with the body (or `template_name`) and the `datasets` together. Invalid HTML or specs are refused and nothing is saved; fix every returned issue. Never create a scratch or test dashboard.
 4. Call `artifacts_display`. Change it later with `artifacts_update`, and re-run the data with `artifacts_refresh`.
 
 ### Dataset rules
 
-- Source: `{"kind": "tool", "tool": "google_ads_gaql_query", "args": {"customer_id": ..., "query": ...}}`. Each viewer needs their own Google Ads connection. A direct GAQL call may work through a shared account while the dashboard returns `not_connected`. If so, explain which connection the viewer needs and verify the datasets with `artifacts_refresh` after they connect. Never put credentials in a dataset or in HTML.
+- Live GAQL source: `{"kind": "tool", "tool": "google_ads_gaql_query", "args": {"customer_id": ..., "query": ...}}`. Name a tool only when it is among your tools; a guessed name is refused. Each viewer needs their own Google Ads connection. A direct GAQL call may work through a shared account while the dashboard returns `not_connected`. If so, explain which connection the viewer needs and verify the datasets with `artifacts_refresh` after they connect. Never put credentials in a dataset or in HTML.
 - Loader: `"rows_path": "results"`, then `map`. Rows are nested and camelCase: `metrics.cost_micros` in GAQL is read as `metrics.costMicros`, `ad_group_ad.ad.id` as `adGroupAd.ad.id`.
 - Google returns the int64 metrics (`costMicros`, `clicks`, `impressions`) as strings. Cast every metric to `number`, and scale micros once with `"scale": 0.000001`.
 - Aggregate in GAQL first: leave out `segments.date` for totals, and use `ORDER BY ... LIMIT` for top lists. Use `calc_sql` (one read-only SQLite SELECT over the table `data`) for ratios and grouping. It reads one dataset, has a small execution budget and takes no parameters.
@@ -234,7 +241,9 @@ artifacts_create(
 
 ### Sharing
 
-A new dashboard is private. Publish with `artifacts_share(published=True)` only when the user asks. Public visitors read Frozen Snapshots of the projected `columns`, for the declared filter values only, and can never run a query. The snapshot is frozen with the publisher's own Google Ads access, so tell the user whose data becomes public. Set `"public_exposure": "none"` on a dataset that must stay private.
+A new dashboard is private. Publish with `artifacts_share(published=True)` only when the user asks. Public visitors read Frozen Snapshots of the projected `columns`, for the declared filter values only, and can never run a query. The snapshot is frozen with the publisher's own Google Ads access, so tell the user whose data becomes public. A dataset starts with `public_exposure: "none"`; set `"snapshot"` only on the datasets the user asked to show publicly. The live Google datasets of `search_overview` always stay `none`.
+
+Never set `csp.resource_domains` (or `connect_domains`) on a dashboard that will be published or shared. A published artifact that declares either key is refused, and a shared page drops both, so external images stop loading. Use workspace media, or leave the image out.
 
 ## Phase 5: Response format
 
@@ -242,6 +251,50 @@ Use the template in [report-template.md](report-template.md). State what data wa
 
 ## Warehouse data
 
-When the workspace has a Google Ads warehouse connection, inspect its available tables and columns and query the selected connection through `database_query`. Existing warehouse data remains available independently of native Google Ads API calls.
+When `warehouse_models_query` is among your tools, read synced Google Ads data through the governed warehouse views, not through `database_query`. A `database_query` or `database_select` dataset needs each viewer's own database connection and fails for nearly every viewer.
 
-Check Warehouse Data Status for that connection and report its last successful refresh. Name the customer IDs, date boundaries, currency units and metric definitions. Do not assume an hourly cache, fixed table name or fresh rows merely because the connection is healthy. Use `google_ads_gaql_query` when the requested data is not in the configured warehouse.
+1. Call `warehouse_models_describe(view_name=...)` for the exact measures, dimensions and segments.
+2. Query the view that fits: `campaign_performance` (campaigns, campaign types, spend rises and falls), `keyword_performance` (keywords, match types, quality), `search_term_performance` (search terms, brand / non-brand / competitor segments). Filter to Google with `{"dimension": "channel", "operator": "eq", "values": ["google"]}`. Every `platform_*` measure needs that single-channel filter.
+3. In a dataset, put the tool arguments under `args`, read rows with `"rows_path": "rows"`, and give the window as `"date_range": {"last_days": "{{days}}"}`. Pass `having: [{"measure": "spend", "operator": "gt", "value": 0}]` on every spend KPI, trend, breakdown and ranking dataset, so a dormant account in a second currency adds no zero rows.
+4. A warehouse ratio such as `ctr` is a fraction: format it as `percent_unit`.
+
+```json
+{
+  "keywords": {
+    "title": "Keywords",
+    "description": "One row per Google Search keyword over the selected days, largest spend first.",
+    "source": {
+      "kind": "tool",
+      "tool": "warehouse_models_query",
+      "args": {
+        "view": "keyword_performance",
+        "measures": ["spend", "clicks", "ctr"],
+        "dimensions": ["keyword_text", "campaign_name"],
+        "filters": [{"dimension": "channel", "operator": "eq", "values": ["google"]}],
+        "time_dimension": {"field": "date", "date_range": {"last_days": "{{days}}"}},
+        "having": [{"measure": "spend", "operator": "gt", "value": 0}],
+        "order": [{"field": "spend", "direction": "desc"}],
+        "limit": 200
+      }
+    },
+    "loader": {"format": "json", "rows_path": "rows"},
+    "params": {"days": {"label": "Days", "allowed": ["7", "14", "30", "90"], "default": "30"}},
+    "columns": {"keyword_text": "text", "campaign_name": "text", "spend": "currency", "clicks": "count", "ctr": "percent_unit"}
+  }
+}
+```
+
+Take the dimension names from `warehouse_models_describe`; the ones above are a shape.
+
+### The `search_overview` blueprint
+
+For a Search dashboard, call `artifacts_templates_get("search_overview")` and create from it. Its warehouse datasets read `campaign_performance`, `keyword_performance` and `search_term_performance` from the first load. Eight datasets read Google Ads live: `keyword_proposals`, `negative_proposals` and `proposal_check` on `google_ads_search_term_proposals_get`, `impression_share` and `keyword_impression_share` on `google_ads_impression_share_get`, and `conversion_days`, `conversion_programs` and `conversion_program_days` on `google_ads_conversions_by_source_get`.
+
+- Pass each of the eight with its whole `source`, and set the account as `customer_id` in `source.args`. Without it they show an error.
+- Set the `conversion` text parameter. Without it the three conversion datasets are empty with no error, and the three proposal datasets show an error.
+- Keep `days` in any `params` you pass, since your `params` replace the starter's. Every live Google dataset takes `"date_range": {"last_days": "{{days}}"}`, the same window as the warehouse datasets. A named Google preset follows the Google account's time zone and `last_days` is UTC whole days, so mixing them makes charts cover different days.
+- Set the brand and competitor parameters and the segment markers in the `search_segments` `calc_sql`.
+
+When `warehouse_models_query` is not among your tools, governed warehouse dashboards are not switched on here. Do not create from `search_overview`, and do not substitute a `database_query` dataset. Build from live Google reads only, and tell the user the warehouse views are not available.
+
+For a written report, check the data freshness `warehouse_models_query` reports and name the customer IDs, date boundaries, currency and metric definitions. Use `google_ads_gaql_query` when the requested data is not in the warehouse views.
