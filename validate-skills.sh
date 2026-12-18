@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Validates every skill in skills/ against the repo's authoring rules.
+# Validates every skill in skills/ and plugins/*/skills/ against the repo's
+# authoring rules.
 # - Frontmatter has `name` and `description`.
 # - `name` matches the folder name.
 # - SKILL.md is <= 500 lines.
@@ -21,7 +22,8 @@ fi
 errors=0
 checked=0
 
-for skill_dir in "${SKILLS_DIR}"/*/; do
+for skill_dir in "${SKILLS_DIR}"/*/ "${SCRIPT_DIR}"/plugins/*/skills/*/; do
+    [[ -d "${skill_dir}" ]] || continue
     skill_name="$(basename "${skill_dir}")"
     skill_md="${skill_dir}SKILL.md"
     checked=$((checked + 1))
