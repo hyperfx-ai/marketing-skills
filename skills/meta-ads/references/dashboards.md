@@ -39,6 +39,20 @@ A dashboard is an Artifact: body HTML made of `<hyper-*>` blocks plus declarativ
 
 The warehouse syncs today's numbers about every 15 minutes and the daily report tables once a day. A live Meta dataset calls the Meta API with each private viewer's own connection; `max_age_minutes` caches its rows per viewer. The host header shows freshness once, so add no timestamps to blocks.
 
+### 4. Creatives asks need creative media
+
+When the ask names creatives ("top creatives", "best ads", "creative performance"), the dashboard shows each creative's image or video cover. A table of ad names without media does not answer it.
+
+1. Read `creative_performance` with `cover_url` in `dimensions` and show it in a `<hyper-creative-grid>` (or start from the `creative_leaderboard` blueprint).
+2. When the warehouse has no rows for the window, or `warehouse_models_query` is not among your tools, read covers live: `meta_ads_ad_list` returns only `creative{id}` unless you ask for the media, so pass `fields="id,name,effective_status,creative{id,thumbnail_url,image_url}"` (and nested `insights` for the metrics, see Live ad-level fields). Map `cover` from `creative.thumbnail_url` and show it in `<hyper-creative-grid>` or `<hyper-table image="cover">`.
+3. When neither read returns media, say so on the artifact in a `<hyper-note>` and in chat. Never say "no thumbnails came back" when no media field was requested.
+
+### 5. Long windows such as 6 months
+
+- Warehouse: give the window as `{"last_days": 183}` (or a `days` parameter). It rolls forward each day.
+- Live Meta: `date_preset` takes only the presets in [analytics.md](analytics.md#valid-date-presets): `today`, `yesterday`, `last_3d`, `last_7d`, `last_14d`, `last_28d`, `last_30d`, `last_90d`, `last_week_mon_sun`, `last_week_sun_sat`, `last_month`, `last_quarter`, `last_year`, `this_week_mon_today`, `this_week_sun_today`, `this_month`, `this_quarter`, `this_year`, `maximum`, `data_maximum`. There is no `last_6_months` or `last_180d`. For 6 months pass `time_range: {"since": "YYYY-MM-DD", "until": "YYYY-MM-DD"}` instead, and never send both.
+- A fixed `time_range` never rolls. Show its dates on the artifact (a heading or `<hyper-note>` such as "1 Sep 2025 to 31 May 2026"), and when you fall back to an earlier window because the asked one has no delivery, title the artifact with the window it shows, not the one asked for.
+
 ---
 
 ## Governed warehouse pattern
@@ -90,6 +104,8 @@ datasets = {
 ```
 
 `DAYS`, `SPENT`, `META` and `warehouse(...)` are shorthands; expand them in the call. Take the exact measure, dimension and segment names from `warehouse_models_describe`, not from memory.
+
+- `date` is the view's time dimension, not a member of `dimensions`: `"dimensions": ["account_id", "date"]` is refused with `unknown dimension 'date'`. For a series, set the grain on the time dimension instead: `"time_dimension": {"field": "date", "granularity": "month", "date_range": {"last_days": 183}}` (`granularity` is `day`, `week`, `month` or `quarter`). Each row then carries the bucket in its `date` column, ready for `x="date"` on a chart.
 
 - Every `platform_*` measure (`platform_purchases`, `platform_cpa`, `platform_conversions`) needs the single-channel filter `{"dimension": "channel", "operator": "eq", "values": ["meta"]}`. Grouping by `channel` alone is refused.
 

@@ -159,7 +159,7 @@ Every task follows this sequence. Do not skip steps.
 | Who changed what, what blocks delivery, what Meta recommends, which fields a tool accepts | [references/account-health.md](references/account-health.md) |
 | Pixel event volume, Event Match Quality, pixel sharing, catalog issues, feed rules and re-fetches | [references/signals-and-catalog-health.md](references/signals-and-catalog-health.md) |
 | Set up an A/B test or a conversion lift study, read its results | [references/experiments.md](references/experiments.md) |
-| Build a Meta dashboard or creative report Artifact | [references/dashboards.md](references/dashboards.md) (governed warehouse first, live Meta reads for fields it lacks) |
+| Build a Meta dashboard or creative report Artifact | [references/dashboards.md](references/dashboards.md) (governed warehouse first, live Meta reads for fields it lacks; a creatives ask shows creative media, and a 6-month window uses `last_days: 183` or `time_range`, never a `last_6_months` preset) |
 | Analyze performance, then create a campaign | [references/analytics.md](references/analytics.md) → [references/discovery.md](references/discovery.md) → relevant campaign file |
 | Build a funnel / multiple campaigns at once (TOF/MOF/BOF) | [references/multi-campaign-funnel.md](references/multi-campaign-funnel.md) → [references/discovery.md](references/discovery.md) → per-tier campaign files |
 | Objective not yet known | [references/discovery.md](references/discovery.md) — discovery clarifies the goal |
