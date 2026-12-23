@@ -34,7 +34,7 @@ When they disagree, the company's skill wins, then the workspace's Hyper Ads gui
 | --- | --- |
 | The workspace has no Hyper Ads, or the user asks for one platform's own tools | `meta-ads`, `google-ads`, `tiktok-ads`, `reddit-ads`, `snapchat-ads`, `pinterest-ads` |
 | Pinterest, when the preview says its launches are not available to the workspace yet | `pinterest-ads` |
-| A format or campaign type that Hyper Ads cannot launch, such as a Reddit carousel or a Google Shopping or Video campaign | That platform's skill. Tell the user first that the Hyper Ads launch rules do not apply there |
+| A format or campaign type that Hyper Ads cannot launch, such as a carousel made from files or a Google Shopping or Video campaign | That platform's skill. Tell the user first that the Hyper Ads launch rules do not apply there |
 | Amazon or ChatGPT ads | `amazon-ads`, `openai-ads` |
 | Google Display campaigns | `google-ads` |
 | Images, video and copy | `ad-creative-generation`, `image-generation`, `video-generation` |
@@ -66,12 +66,12 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
    | `campaign_id` and `template_ad_set_id` | A copy of that ad set, with new ads |
    | `campaign_id` and `ad_set_id` | New ads in that ad set |
 
-   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one.
+   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one. X shows the first primary text as the post and the first headline on the card.
 4. **Preview.** `hyper_ads_launches_preview` creates nothing. Fix every rejection and tell the user every notice. Read the ad text, link, tags, audience and budget in its answer: it does not find every mistake.
 5. **Get approval.** Show the user each platform's plan with the budget in currency. Wait for a clear yes.
 6. **Create, paused.** `hyper_ads_launches_create` with the same request, `activate: false` and a `launch_id` that you choose.
 7. **Report.** For each platform: the state, the ids and what failed.
-8. **Turn on.** Only when the user asks: `hyper_ads_launches_activate` with the `launch_id`. Ads then spend money.
+8. **Turn on.** Only when the user asks: `hyper_ads_launches_activate` with the `launch_id`. Ads then spend money. If your client does not have that tool, ask the user to turn the launch on in Hyper Ads. Do not turn it on another way.
 
 ## Rules
 
