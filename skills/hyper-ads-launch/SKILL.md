@@ -34,6 +34,7 @@ When they disagree, the company's skill wins, then the workspace's Hyper Ads gui
 | --- | --- |
 | The workspace has no Hyper Ads, or the user asks for one platform's own tools | `meta-ads`, `google-ads`, `tiktok-ads`, `reddit-ads`, `snapchat-ads`, `pinterest-ads` |
 | Pinterest, when the preview says its launches are not available to the workspace yet | `pinterest-ads` |
+| A format or campaign type that Hyper Ads cannot launch, such as a Reddit carousel or a Google Shopping or Video campaign | That platform's skill. Tell the user first that the Hyper Ads launch rules do not apply there |
 | Amazon or ChatGPT ads | `amazon-ads`, `openai-ads` |
 | Google Display campaigns | `google-ads` |
 | Images, video and copy | `ad-creative-generation`, `image-generation`, `video-generation` |
@@ -65,7 +66,7 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
    | `campaign_id` and `template_ad_set_id` | A copy of that ad set, with new ads |
    | `campaign_id` and `ad_set_id` | New ads in that ad set |
 
-   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok and Reddit show only the first headline, so put required legal text there.
+   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one.
 4. **Preview.** `hyper_ads_launches_preview` creates nothing. Fix every rejection and tell the user every notice. Read the ad text, link, tags, audience and budget in its answer: it does not find every mistake.
 5. **Get approval.** Show the user each platform's plan with the budget in currency. Wait for a clear yes.
 6. **Create, paused.** `hyper_ads_launches_create` with the same request, `activate: false` and a `launch_id` that you choose.
@@ -77,7 +78,7 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
 - **Keep the `launch_id`.** After a timeout, read `hyper_ads_launches_get` before anything else. To retry what failed, send the same request with the same `launch_id`. A new id can make the campaign twice.
 - **Special ad categories.** Credit, financial products, housing, employment and politics need a template that declares the category. If it does not, stop and tell the user.
 - **Review rules.** A blocked creative needs a new image or new copy. Do not look for a way past the rule.
-- **Do not mix.** Do not finish a Hyper Ads launch with a single-platform create tool: the launch rules do not apply there.
+- **Do not mix.** Do not finish a Hyper Ads launch with a single-platform create tool: the launch rules do not apply there. The cases in the table above are the only exceptions.
 
 ## Results
 
