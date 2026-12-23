@@ -51,7 +51,7 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
 | Creatives and names | `hyper_ads_creatives_list`, `hyper_ads_names_preview` |
 | Launch | `hyper_ads_launches_preview`, `hyper_ads_launches_render`, `hyper_ads_launches_create`, `hyper_ads_launches_get`, `hyper_ads_launches_activate` |
 | Results | `hyper_ads_performance_trends`, `hyper_ads_performance_breakdown`, `hyper_ads_ad_performance`, `hyper_ads_creative_performance`, `hyper_ads_metric_definitions` |
-| Pause or turn on | `hyper_ads_entity_status_stage`, `hyper_ads_entity_change_confirm` |
+| Pause, or resume an ad that already ran | `hyper_ads_entity_status_stage`, `hyper_ads_entity_change_confirm` |
 
 ## Launch
 
@@ -66,7 +66,7 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
    | `campaign_id` and `template_ad_set_id` | A copy of that ad set, with new ads |
    | `campaign_id` and `ad_set_id` | New ads in that ad set |
 
-   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one. X shows the first primary text as the post and the first headline on the card.
+   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one. On X, put it in the first primary text, which is the post: an app card drops the headline, and a website card cuts it after 70 characters.
 4. **Preview.** `hyper_ads_launches_preview` creates nothing. Fix every rejection and tell the user every notice. Read the ad text, link, tags, audience and budget in its answer: it does not find every mistake.
 5. **Get approval.** Show the user each platform's plan with the budget in currency. Wait for a clear yes.
 6. **Create, paused.** `hyper_ads_launches_create` with the same request, `activate: false` and a `launch_id` that you choose.
