@@ -13,6 +13,8 @@ Strategic guide for managing TikTok advertising campaigns. Research deeply, vali
 
 This skill is for **paid TikTok ads** (the TikTok Marketing API surface).
 
+**Hyper Ads first for launches.** If `hyper_ads_launches_create` is available in the workspace, use Hyper Ads for launches so templates, naming, and launch rules apply.
+
 ## Requirements
 
 - **Hyper MCP installed and connected.** [https://app.hyperfx.ai/mcp](https://app.hyperfx.ai/mcp)

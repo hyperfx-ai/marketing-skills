@@ -91,6 +91,7 @@ That's `meta-ads` + `google-ads` + `tiktok-ads` + `ad-creative-generation` + `vi
 | **Foundation** | | |
 | [`brand-context`](skills/brand-context) | Build one `brand-context.md` per brand — positioning, ICP, personas, verbatim customer language, voice, proof points — that every other skill reads before asking brand questions. | Firecrawl recommended for auto-draft; works standalone via interview |
 | **Paid ads** | | |
+| [`hyper-ads-launch`](skills/hyper-ads-launch) | Launch ads on several platforms in one request, with your templates, names and launch rules, and read their results. | Hyper Ads |
 | [`google-ads`](skills/google-ads) | Plan and launch Google Ads campaigns — Search, Display, and Performance Max — and build GAQL-backed reports and dashboards. | Google Ads |
 | [`meta-ads`](skills/meta-ads) | Plan and launch Meta campaigns and Partnership Ads across Facebook and Instagram; audit existing accounts. | Meta Business, Firecrawl |
 | [`meta-ads-library`](skills/meta-ads-library) | Research competitor ads in the Meta Ads Library. | Apify |

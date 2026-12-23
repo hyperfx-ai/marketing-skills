@@ -11,6 +11,8 @@ short_description: Create Meta campaigns and Partnership Ads; audit performance 
 
 Strategic guide for creating and managing Meta advertising campaigns, Partnership Ads, performance analysis, and dashboards. **Default to Advantage+** unless the user explicitly requests manual control.
 
+**Hyper Ads first for launches.** If `hyper_ads_launches_create` is available in the workspace, use Hyper Ads for launches so templates, naming, and launch rules apply.
+
 ## Out of scope — defer to other skills
 
 | Request | Send them to |

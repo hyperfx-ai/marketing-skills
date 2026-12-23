@@ -20,6 +20,7 @@ Skills are NOT tools. They are markdown instructions plus optional reference fil
 
 | Skill | What it does |
 | --- | --- |
+| [`hyper-ads-launch`](./skills/hyper-ads-launch) | Launch ads on several platforms in one request with Hyper Ads templates, names and launch rules, and read their results. `draft: true` keeps it out of the skills Hyper seeds, because each Hyper Ads workspace already has its own `hyper-ads` skill. |
 | [`google-ads`](./skills/google-ads) | Plan and create new Google Ads campaigns (Search, Display, Performance Max) with the per-resource tools, plus GAQL-backed reports and dashboards on existing accounts. |
 | [`meta-ads`](./skills/meta-ads) | Plan and create Meta (Facebook/Instagram) campaigns and Partnership Ads with Advantage+ as the default; includes an account-audit workflow. |
 | [`meta-ads-library`](./skills/meta-ads-library) | Search the Meta Ads Library for competitor ads, optionally enrich with page contact info, and surface structured ad-intelligence summaries inline in chat. |

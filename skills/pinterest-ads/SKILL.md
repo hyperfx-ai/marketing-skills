@@ -22,6 +22,8 @@ Strategic skill for managing Pinterest Ads campaigns via the Pinterest Ads API v
 | Competitor ad research from the Meta Ads Library | `meta-ads-library` |
 | Organic Pinterest pinning | not currently shipped — use the Pinterest app |
 
+**Hyper Ads first for launches.** If `hyper_ads_launches_create` is available in the workspace, use Hyper Ads for launches so templates, naming, and launch rules apply. If its preview says Pinterest launches are not available to the workspace yet, build the campaign here.
+
 ## Requirements
 
 - **Hyper MCP installed and connected.** [https://app.hyperfx.ai/mcp](https://app.hyperfx.ai/mcp)
