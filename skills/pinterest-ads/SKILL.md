@@ -1,6 +1,6 @@
 ---
 name: pinterest-ads
-description: Plan and create Pinterest Ads campaigns through the Hyper MCP — Awareness, Consideration, Video View, Web Conversion, Catalog Sales, and Web Sessions objectives — with strict microcurrency budgeting, CBO rules, audience and customer-list management, conversion tag handling, keyword targeting, and campaign analytics. Use when the user mentions Pinterest ads, Pinterest campaign, Pinterest ad group, Pinterest audience, Pinterest conversion tracking, Pinterest tag, or Pinterest customer list.
+description: Plan and create Pinterest Ads campaigns through the Hyper MCP — Awareness, Consideration, Video Completion, Sales, and Leads objectives — with strict microcurrency budgeting, CBO rules, audience and customer-list management, conversion tag handling, keyword targeting, and campaign analytics. Use when the user mentions Pinterest ads, Pinterest campaign, Pinterest ad group, Pinterest audience, Pinterest conversion tracking, Pinterest tag, or Pinterest customer list.
 requires_toolkits:
   - pinterest_ads
 icon: pinterest_ads
@@ -9,7 +9,7 @@ short_description: Plan and create Pinterest Ads with microcurrency budgets and 
 
 # Pinterest Ads
 
-Strategic skill for managing Pinterest Ads campaigns via the Pinterest Ads API v5 surface exposed by the Hyper MCP. Ad-group creation goes through a direct REST call (bypassing SDK model conversion) so parameter types must be sent exactly as documented — strings as strings, integers as integers.
+Strategic skill for managing Pinterest Ads campaigns via the Pinterest Ads API v5 surface exposed by the Hyper MCP. The tools send your values to Pinterest without conversion, so parameter types must be exactly as documented — strings as strings, integers as integers.
 
 ## Out of scope — defer to other skills
 
@@ -66,6 +66,12 @@ If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolki
 
 > **CRITICAL**: Create campaigns with status `PAUSED` initially. Never launch live without user review.
 
+> **CRITICAL**: For a new campaign, use `AWARENESS`, `CONSIDERATION`, `VIDEO_COMPLETION`, `SALES`, or `LEADS`. Pinterest accepts new `WEB_CONVERSION` and `CATALOG_SALES` campaigns only until February 1, 2027. Use `SALES` or `LEADS` in their place.
+
+> **CRITICAL**: SALES and LEADS ad groups set their conversion goal in `optimization_goal_metadata`, with a real `conversion_tag_id` and a `conversion_event` that matches the objective: `CHECKOUT` or `ADD_TO_CART` for SALES, `SIGNUP` or `LEAD` for LEADS.
+
+> **CRITICAL**: To advertise a product catalog, set `intended_promotion_type="CATALOG"` on a `SALES` or `CONSIDERATION` campaign. You cannot change it after the campaign is created.
+
 > **CRITICAL**: WEB_CONVERSION ad groups MUST use `billable_event="IMPRESSION"` (NOT `CLICKTHROUGH`) and MUST include `optimization_goal_metadata` with `attribution_windows`, `conversion_event`, `conversion_tag_id`, and `cpa_goal_value_in_micro_currency`.
 
 > **CRITICAL**: Keyword creation REQUIRES `match_type`. Without it, the API returns 500 errors.
@@ -85,7 +91,8 @@ Discovery → audit account → research (objectives, audience, assets) → conf
 | The user wants to… | Read these files first |
 |---|---|
 | Create a campaign (any objective) | [references/discovery.md](references/discovery.md) → [references/campaigns.md](references/campaigns.md) |
-| Build a WEB_CONVERSION campaign | [references/discovery.md](references/discovery.md) → [references/campaigns.md](references/campaigns.md) (use the WEB_CONVERSION template exactly) + [references/audiences-and-conversions.md](references/audiences-and-conversions.md) for the conversion tag |
+| Build a SALES or LEADS campaign | [references/discovery.md](references/discovery.md) → [references/campaigns.md](references/campaigns.md) (SALES or LEADS template) + [references/audiences-and-conversions.md](references/audiences-and-conversions.md) for the conversion tag |
+| Add ad groups to an existing WEB_CONVERSION campaign | [references/discovery.md](references/discovery.md) → [references/campaigns.md](references/campaigns.md) (use the WEB_CONVERSION template exactly) + [references/audiences-and-conversions.md](references/audiences-and-conversions.md) for the conversion tag |
 | Create or manage audiences / customer lists | [references/audiences-and-conversions.md](references/audiences-and-conversions.md) |
 | Set up conversion tracking / send conversion events | [references/audiences-and-conversions.md](references/audiences-and-conversions.md) |
 | Add keywords to an ad group | [references/keywords-and-analytics.md](references/keywords-and-analytics.md) |
@@ -99,6 +106,7 @@ Discovery → audit account → research (objectives, audience, assets) → conf
 | --- | --- |
 | Keyword creation returns 500 without `match_type` | Always specify `match_type` (`BROAD`, `PHRASE`, `EXACT`). |
 | `retention_days` deprecated for ENGAGEMENT audiences | Omit from rule dict. |
+| Pinterest does not document the `billable_event` for SALES, LEADS, and VIDEO_COMPLETION ad groups | Find it as [references/campaigns.md](references/campaigns.md) shows. Do not guess. |
 | WEB_CONVERSION ad groups require many parameters | Use the WEB_CONVERSION template exactly — include full `optimization_goal_metadata`. |
 | WEB_CONVERSION ad groups must use `IMPRESSION` `billable_event` | Do NOT use `CLICKTHROUGH` for WEB_CONVERSION. |
 | CBO campaigns reject ad group budgets | Do NOT set `budget_in_micro_currency` when parent campaign has CBO enabled. |
@@ -126,9 +134,10 @@ A dashboard is an Artifact (`artifacts_templates_get`, `artifacts_create`, `arti
 - Set campaigns to `ACTIVE` without user consent.
 - Pass dollar amounts instead of microcurrency.
 - Use `retention_days` for ENGAGEMENT audiences.
-- Create WEB_CONVERSION ad groups without `optimization_goal_metadata`.
+- Create SALES, LEADS, or WEB_CONVERSION ad groups without `optimization_goal_metadata`.
+- Create a campaign, ad group, or ad with status `ACTIVE`.
 - Use `CLICKTHROUGH` `billable_event` for WEB_CONVERSION campaigns (use `IMPRESSION`).
 - Set ad group budgets on CBO campaigns.
 - Create keywords without specifying `match_type`.
 - Pass `cpa_goal_value_in_micro_currency` as an integer (must be a string like `"5000000"`).
-- Omit `conversion_tag_id` from WEB_CONVERSION optimization metadata (list tags first, use a real ID).
+- Omit `conversion_tag_id` from SALES, LEADS, or WEB_CONVERSION optimization metadata (list tags first, use a real ID).
