@@ -21,10 +21,11 @@ If `search("launch ads")` does not find `hyper_ads_launches_create`, the workspa
 
 ## Read the workspace's own skills first
 
-This skill is the short version. The workspace holds the full one, and often the company's rules too. Read them before you build a launch:
+This skill is the short version. The workspace holds the full one, `hyper-ads`, with a request example for each kind of launch, the checks and the platform rules. It often holds the company's own skill too, for its names, legal copy, approvals and reports. Read both before you build a launch:
 
-1. `skills_read(skill_ref="/skills/hyper-ads/")`: the full Hyper Ads guide, with a request example for each kind of launch, the checks and the platform rules.
-2. `skills_search("ads launch")` and `skills_search("ads reporting")`: a skill the company wrote, for its names, legal copy, approvals and reports. Read each one that fits.
+1. **Look on this machine first.** `hyperai init` and `hyperai skills install` put the workspace's skills in folders such as `.claude/skills/`, `~/.claude/skills/` or `~/.agents/skills/`. When `hyper-ads` or a company skill is there, read those files. Do not call `skills_read` for a skill you already have.
+2. **Use MCP only for a skill with no local copy**, as in Claude Desktop, claude.ai or Cowork. `skills_search("")` lists the workspace's skills. If it finds none, use `skills_search("ads launch")` and `skills_search("ads reporting")`. `skills_read(skill_ref="/skills/hyper-ads/")` returns the guide.
+3. **Read only the reference files the task needs.** For a skill read through MCP, add `file_path`: `skills_read(skill_ref="/skills/hyper-ads/", file_path="references/launch-bodies.md")`. If `skills_read` has no `file_path` input, its first answer already holds every file.
 
 When they disagree, the company's skill wins, then the workspace's Hyper Ads guide, then this file. No skill replaces the user's approval.
 
