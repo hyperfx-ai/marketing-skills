@@ -23,9 +23,9 @@ If `search("launch ads")` does not find `hyper_ads_launches_create`, the workspa
 
 This skill is the short version. The workspace holds the full one, `hyper-ads`, with a request example for each kind of launch, the checks and the platform rules. It often holds the company's own skill too, for its names, legal copy, approvals and reports. Read both before you build a launch:
 
-1. **Look on this machine first.** `hyperai init` and `hyperai skills install hyper` put the workspace's skills in folders such as `.claude/skills/`, `~/.claude/skills/` or `~/.agents/skills/`. When `hyper-ads` is there, read those local files instead of calling `skills_read`. Use a local company skill only when it belongs to the connected workspace; otherwise read it through MCP.
-2. **Use MCP only for a skill with no local copy**, as in Claude Desktop, claude.ai or Cowork. `skills_search("")` lists the workspace's skills. If it finds none, use `skills_search("ads launch")` and `skills_search("ads reporting")`. `skills_read(skill_ref="/skills/hyper-ads/")` returns the guide.
-3. **Read only the reference files the task needs.** For a skill read through MCP, add `file_path`: `skills_read(skill_ref="/skills/hyper-ads/", file_path="references/launch-bodies.md")`. If `skills_read` has no `file_path` input, its first answer already holds every file.
+1. **Look on this machine first.** When `hyper-ads` is in your Skill tool list, load it with the `Skill` tool (or `Read` `.agents/skills/hyper-ads/SKILL.md` or `~/.agents/skills/hyper-ads/SKILL.md` directly). Do not run `Glob` on `.claude/skills/`: `hyperai init` and `hyperai skills install hyper` put symlinks there, and `Glob` skips symlinks. Use a local company skill only when it belongs to the connected workspace; otherwise read it through MCP. Do not call `skills_read` for a skill you already loaded locally.
+2. **Use MCP only for a skill with no local copy**, as in Claude Desktop, claude.ai or Cowork. `skills_search("")` lists the workspace's skills. If it finds none, use `skills_search("ads launch")` and `skills_search("ads reporting")`. `skills_read(skill_ref="/skills/hyper-ads/")` returns the guide and its `available_files` list.
+3. **Read only the reference files the task needs.** For a skill read through MCP, pass an exact path from `available_files`, such as `skills_read(skill_ref="/skills/hyper-ads/", file_path="reference/launch-bodies.md")`. If `skills_read` has no `file_path` input, its first answer already holds every file.
 
 When they disagree, the company's skill wins, then the workspace's Hyper Ads guide, then this file. No skill replaces the user's approval.
 
@@ -43,7 +43,7 @@ When they disagree, the company's skill wins, then the workspace's Hyper Ads gui
 
 ## Tool surface
 
-Find a tool with `search`, read its input with `describe`, then run it with `call_read`, `call_write` or `call_destructive`: the one that `describe` names in `call_with`.
+Find a tool with `search`, read its input with `describe`, then run it with `call_read`, `call_write` or `call_destructive`: the one that `describe` names in `call_with`. For `hyper_ads_launches_preview` (`call_read`) and `hyper_ads_launches_create` (`call_write`), build the body straight from `launch-bodies.md` instead of calling `describe`: its full schema is ~94 KB and most clients truncate it. Call `describe` only for an uncommon platform option not in `launch-bodies.md`.
 
 | Step | Tools |
 | --- | --- |
@@ -67,8 +67,8 @@ Find a tool with `search`, read its input with `describe`, then run it with `cal
    | `campaign_id` and `template_ad_set_id` | A copy of that ad set, with new ads |
    | `campaign_id` and `ad_set_id` | New ads in that ad set |
 
-   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one. On X, put it in the first primary text, which is the post: an app card drops the headline, and a website card cuts it after 70 characters.
-4. **Preview.** `hyper_ads_launches_preview` creates nothing. Fix every rejection and tell the user every notice. Read the ad text, link, tags, audience and budget in its answer: it does not find every mistake.
+   Send names, budget, link, call to action and identity yourself: a template's defaults are not filled in. `campaign_name`, `ad_set_name` and `budget` live ONLY under `all` (never inside `platforms.<platform>`). When two platforms need different campaign names, ad-set names or `budget.on` levels, send one launch request per platform (each with its own `launch_id`). TikTok, Snapchat and manual Reddit campaigns show only the first headline, so put required legal text there. Reddit Max shows each headline alone, so put it in every one. On X, put it in the first primary text, which is the post: an app card drops the headline, and a website card cuts it after 70 characters.
+4. **Preview.** When asked to prep or preview a launch, always build complete, valid JSON (never comments or ellipses) and run `hyper_ads_launches_preview`: it is read-only and creates nothing. List any open questions, trademark checks or approvals alongside the preview result instead of stopping before preview. Fix every rejection and tell the user every notice. Read the ad text, link, tags, audience and budget in its answer: it does not find every mistake.
 5. **Get approval.** Show the user each platform's plan with the budget in currency. Wait for a clear yes.
 6. **Create, paused.** `hyper_ads_launches_create` with the same request, `activate: false` and a `launch_id` that you choose.
 7. **Report.** For each platform: the state, the ids and what failed.
