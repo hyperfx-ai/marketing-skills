@@ -31,6 +31,18 @@ Skills are NOT tools. They are markdown instructions plus optional reference fil
 | [`snapchat-ads`](./skills/snapchat-ads) | Plan and create Snapchat Ads campaigns — ad squads, media upload, creatives, Snap Pixel conversion tracking, and reporting, with micro-currency budgets and JSON-Patch updates. |
 | [`openai-ads`](./skills/openai-ads) | Plan and manage OpenAI Ads (ChatGPT ads) — chat_card and product-feed creatives, geo targeting, custom audiences, conversion tracking, and insights. |
 
+### Hyper Ads (named tools)
+
+These skills drive the Hyper Ads tools (`ads_*`), which a named-tools MCP host lists one by one. They declare `requires_toolkits: [ads_ops]` and call each tool by its own name, with no `call_read` / `call_write` wrapper. They live in `plugins/hyper-ads/skills/`, not `skills/`, so only the Hyper Ads plugin ZIP ships them: the root plugin's host does not serve the `ads_*` tools, and the tools are behind the `unified-tools` flag. Move them to `skills/` when the flag is on for everyone and the root plugin can reach the Hyper Ads host. `plugins/hyper-ads/build.sh` packs them into the ZIP.
+
+| Skill | What it does |
+| --- | --- |
+| [`hyper-ads-reporting`](./plugins/hyper-ads/skills/hyper-ads-reporting) | Read accounts, structure and performance across every connected ad platform. |
+| [`hyper-ads-changes`](./plugins/hyper-ads/skills/hyper-ads-changes) | Change budgets, bids and statuses with a staged diff, confirm and undo. |
+| [`hyper-ads-build`](./plugins/hyper-ads/skills/hyper-ads-build) | Build campaigns, ad sets and ads, paused, with per-platform rules. |
+| [`hyper-ads-audiences`](./plugins/hyper-ads/skills/hyper-ads-audiences) | Audiences, lookalikes, targeting search, reach estimates and lead forms. |
+| [`hyper-ads-results`](./plugins/hyper-ads/skills/hyper-ads-results) | Upload your own results and read cost per result, ROAS and profit by campaign. |
+
 ### Organic social publishing
 
 | Skill | What it does |
