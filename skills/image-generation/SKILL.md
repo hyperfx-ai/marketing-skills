@@ -23,7 +23,7 @@ Hyper Chat, Hyper CLI, and the full Hyper MCP endpoint expose image tools. Some 
 | --- | --- | --- |
 | Hyper Chat | `search_tools(queries=["<tool or action>"])` | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | Use the `call_with` entry from `describe` to choose `call_read("<name>", {...})`, `call_write`, or `call_destructive` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe image_gen images_generate --parameters`) | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe image_gen images_generate --parameters`) | `hyperai call <name in separate words> --json '{...}'` |
 
 If an image tool is not found: in Hyper Chat, pass toolkit id `image_gen` to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 

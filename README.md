@@ -31,13 +31,13 @@ What's in it:
 
 ### Running the tools a skill names
 
-Every tool in a skill is named by its canonical tool name, and that one name works on every surface:
+Every tool in a skill is named by its canonical tool name, for example `gmail_messages_send`. On the CLI, write that name as separate words: `gmail messages send`. The [`hyper-cli`](./skills/hyper-cli) skill covers the few tools with another CLI name.
 
 | Surface | Find a tool | Run it |
 | --- | --- | --- |
 | Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
 | MCP client | `search("<what you want to do>")`, `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
-| Hyper CLI | `hyperai search "..."`, `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "..."`, `hyperai describe <name in separate words>` | `hyperai call <name in separate words> --json '{...}'` |
 
 The Hyper MCP lists `search`, `describe`, `call_read`, `call_write`, `call_destructive`, `result_read` and `info`. The default server also lists `connections_list`, `connections_use`, `skills_search` and `skills_read`. Every other tool runs through the call tool of its access class. A client that sends a tool name directly still works.
 

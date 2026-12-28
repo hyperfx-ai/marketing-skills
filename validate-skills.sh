@@ -5,6 +5,7 @@
 # - SKILL.md is <= 500 lines.
 # - Description includes a "Use when" trigger phrase and is 50-500 chars.
 # - Body contains a Requirements section pointing at app.hyperfx.ai/mcp.
+# - No `hyperai call` or `hyperai describe` with an underscore tool name.
 # - No banned internal references slipped through, in SKILL.md or any reference
 #   file (hyper_cache_, the removed hyper_data_* tools, seti., etc.).
 
@@ -108,6 +109,8 @@ for skill_dir in "${SKILLS_DIR}"/*/; do
         'agent_v6.jinja'
         'seti\.'
         'src/seti/'
+        # The CLI refuses underscore tool names here.
+        'hyperai (call|describe) [a-z0-9]+_'
     )
     # Scan SKILL.md and every reference file — a hyper_cache_ table name shipped
     # in references/ once because only SKILL.md was checked.

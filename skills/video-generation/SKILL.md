@@ -23,7 +23,7 @@ The six video editing tools marked **Hyper Chat only** require an active Hyper C
 | --- | --- | --- |
 | Hyper Chat | `search_tools(queries=["<tool or action>"])` | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | Use the `call_with` entry from `describe` to choose `call_read("<name>", {...})`, `call_write`, or `call_destructive` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe video_generation_toolkit videos_generate --parameters`) | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then verify the exact tool with `hyperai tools describe <toolkit> <name> --parameters` (for example `hyperai tools describe video_generation_toolkit videos_generate --parameters`) | `hyperai call <name in separate words> --json '{...}'` |
 
 If a video tool is not found: in Hyper Chat, pass toolkit id `video_generation_toolkit` to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 

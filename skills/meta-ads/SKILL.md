@@ -54,7 +54,7 @@ Every tool in this skill is named by its canonical tool name. Run it with the ca
 | --- | --- | --- |
 | Hyper chat | Call the tool by its name; `search_tools(queries=["<provider> <action>"])` shows its parameters | `<name>(...)` |
 | MCP client (Claude, Cursor, Codex, ChatGPT) | `search("<what you want to do>")`, then `describe("<name>")` | `call_read("<name>", {...})`, `call_write` or `call_destructive`: the one that `describe` names in `call_with` |
-| Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name>` | `hyperai call <name> --json '{...}'` |
+| Hyper CLI | `hyperai search "<what you want to do>"`, then `hyperai describe <name in separate words>` | `hyperai call <name in separate words> --json '{...}'` |
 
 If a tool is not found: in Hyper chat, find its toolkit id with `discover_toolkits` and pass it to `enable_toolkit`. On an MCP client or the CLI, tell the user which integration to connect in Hyper.
 
@@ -84,7 +84,7 @@ Use the exact tool name that `search_tools` (Hyper chat) or `search` / `describe
 
 The two own-post tools are conditional. Read their live MCP descriptors before use. If either is absent, explain that the own-post workflow is unavailable in this environment; do not substitute an unrestricted Graph request.
 
-CLI users: translate tool names with the `hyper-cli` skill (`hyperai search "<tool name>"`).
+CLI users: translate tool names with the `hyper-cli` skill.
 
 ---
 
