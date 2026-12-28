@@ -27,7 +27,7 @@ If `hyperai info` fails, stop and ask the user to run `hyperai auth login`. If a
 
 A skill names each tool once, by its canonical name, such as `gmail_messages_send`. The CLI refuses that form after `hyperai call` and `hyperai describe`. Write a space for each underscore: `hyperai call gmail messages send`. Only the tool name changes. Keep the underscores in the JSON arguments.
 
-A few tools have another name on the CLI, so the CLI does not find the words. Then look the tool up by its canonical name:
+A few tools have another name on the CLI, so the CLI does not find the words, or lists a group of tools instead. Then look the tool up by its canonical name:
 
 ```bash
 hyperai search "meta_ads_adaccount_list" --json
