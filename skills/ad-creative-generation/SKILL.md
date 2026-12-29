@@ -59,6 +59,7 @@ For detailed image model selection see `image-generation`; for video models and 
 - Creating, launching, or budgeting campaigns — use `google-ads`, `meta-ads`, `tiktok-ads`, `pinterest-ads`, or `amazon-ads`.
 - Broad competitor ad research — use `meta-ads-library` or `competitor-intel`.
 - Writing or rebuilding `brand-context.md` — use `brand-context`.
+- Working on an interactive **Creative Canvas** board (presets, placements, views, groups, board actions, or adding workspace files to a canvas) — follow the `creative-canvas` skill for the board, and keep using this skill for brand extraction, ad copy, and creative strategy.
 
 ## Workflow
 
