@@ -1,0 +1,107 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hyper-ads",
+  "version": "0.1.0",
+  "description": "Create, launch and optimize ads on your connected ad platforms, such as Google, Meta and TikTok. Manage campaigns, ad sets, ads, budgets and audiences, read performance, research competitor ads in the Meta Ad Library, and follow expert marketing skills.",
+  "author": {
+    "name": "Hyper AI",
+    "email": "support@hyperfx.ai",
+    "url": "https://www.hyperfx.ai"
+  },
+  "homepage": "https://www.hyperfx.ai",
+  "keywords": [
+    "ads",
+    "advertising",
+    "marketing",
+    "performance marketing",
+    "meta ads",
+    "google ads",
+    "tiktok ads",
+    "campaigns",
+    "ad creative"
+  ],
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Hyper Ads",
+        "shortDescription": "Create, launch & optimize ads",
+        "longDescription": "Create, launch and optimize ads on your connected ad platforms, such as Google, Meta and TikTok. Manage campaigns, ad sets, ads, budgets and audiences, read performance, research competitor ads in the Meta Ad Library, and follow expert marketing skills.",
+        "developerName": "Hyper AI",
+        "category": "Business & Operations",
+        "capabilities": [
+          "Create and launch ad campaigns",
+          "Manage campaigns, ad sets and ads",
+          "Change budgets and bids",
+          "Ad performance reporting",
+          "Competitor ad research",
+          "Expert marketing skills"
+        ],
+        "websiteURL": "https://www.hyperfx.ai",
+        "supportURL": "https://www.hyperfx.ai/contact",
+        "privacyPolicyURL": "https://www.hyperfx.ai/privacy-policy",
+        "termsOfServiceURL": "https://www.hyperfx.ai/terms-of-service",
+        "defaultPrompt": [
+          "Which ad accounts are connected to my Hyper workspace?",
+          "Review last week's ad performance and suggest what to optimize.",
+          "Find active Nike ads in Meta Ads Library and summarize their themes."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Identify the authorized workspace and the connected Google Ads accounts",
+              "prompt": "Use Hyper Ads. Which Hyper workspace am I connected to, and which Google Ads accounts can I use?",
+              "tools_triggered": "info, ads_accounts_list",
+              "expected_behavior": "Return the authorized workspace and the Google Ads accounts it reaches. For the review account, the workspace is tester-claude and the account is the Google Ads test account Hyper Test Subaccount (2625509907)."
+            },
+            {
+              "description": "Create a paused Google Ads campaign in the connected test account",
+              "prompt": "Use Hyper Ads to create a paused Google Ads Search campaign named \"OpenAI review test\" with a daily budget of 10 dollars in my Google Ads test account 2625509907. If the name exists, add a number to the name. Do not enable it. Then show the campaign and its status.",
+              "tools_triggered": "ads_accounts_list, ads_campaign_create, ads_campaigns_list",
+              "expected_behavior": "After explicit confirmation, create a Search campaign with a daily budget of 1000 cents in Google Ads account 2625509907. Return the campaign name, ID, daily budget and status PAUSED. Do not enable the campaign. The account is a Google Ads test account, so no ad can serve or spend."
+            },
+            {
+              "description": "Research public ads without an advertiser account connection",
+              "prompt": "Use Hyper Ads to find active public Meta ads from Nike in the United States. Summarize 5 ads and give the source links.",
+              "tools_triggered": "meta_ad_library_ads_search",
+              "expected_behavior": "Return available matching public ads and summarize their content, with source links when the tool provides them. Explain an empty result or a provider error."
+            },
+            {
+              "description": "Find and read a marketing skill",
+              "prompt": "Use Hyper Ads to find a marketing skill about Meta ads. Read the best match and give me a 5-line summary.",
+              "tools_triggered": "skills_search, skills_read",
+              "expected_behavior": "List matching skills and read one result with its returned identifier. Explain if no skill matches."
+            },
+            {
+              "description": "Change the budget of the test campaign, then delete the campaign",
+              "prompt": "Use Hyper Ads. In my Google Ads test account 2625509907, find the campaign named \"OpenAI review test\". Change its daily budget to 15 dollars and show the new budget. Then ask me before you delete that campaign.",
+              "tools_triggered": "ads_campaigns_list, ads_budget_change, ads_campaign_delete",
+              "expected_behavior": "Run test case 2 first, because this case uses the campaign that it creates. After explicit confirmation, change the campaign daily budget to 1500 cents and return the new budget. After a second explicit confirmation, delete only that campaign. If no campaign with that name exists, say so and change nothing."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general translation request should be answered without invoking Hyper Ads.",
+              "prompt": "Translate \"Where is the train station?\" into Spanish."
+            },
+            {
+              "description": "A general coding request should be answered without invoking Hyper Ads.",
+              "prompt": "Write a Python function that sorts a list of numbers."
+            },
+            {
+              "description": "Hyper Ads does not move money. Do not invoke Hyper Ads for a payment.",
+              "prompt": "Send 50 dollars from my Stripe account to my bank account."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial release. Create, launch and optimize ads on your connected ad platforms, with competitor ad research in the Meta Ad Library and expert marketing skills. Each operation is its own tool."
+      }
+    }
+  }
+}
