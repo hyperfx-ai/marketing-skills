@@ -25,7 +25,8 @@ pinterest_ads_conversion_tags_list(ad_account_id="<AD_ACCOUNT_ID>")
 ### Research & confirm
 
 - Get the destination URL and creative assets (Pin IDs).
-- Understand the campaign objective (awareness, consideration, conversions).
+- Understand the campaign objective (awareness, consideration, video completion, sales, leads).
 - Confirm daily / lifetime budget.
 - Confirm target audience (geo, interests, demographics).
-- If WEB_CONVERSION: ensure a conversion tag exists.
+- If SALES or LEADS: ensure a conversion tag exists.
+- If the ads come from a product catalog: the campaign needs `intended_promotion_type="CATALOG"`.

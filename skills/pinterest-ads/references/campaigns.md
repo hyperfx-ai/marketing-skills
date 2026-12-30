@@ -18,11 +18,28 @@ Ad Account
 | Objective | Use case |
 | --- | --- |
 | `AWARENESS` | Brand visibility, impressions |
-| `CONSIDERATION` | Traffic, engagement |
-| `VIDEO_VIEW` | Video completion |
-| `WEB_CONVERSION` | Purchases, signups, leads |
-| `CATALOG_SALES` | Shopping / product catalog |
-| `WEB_SESSIONS` | Website visits |
+| `CONSIDERATION` | Traffic, engagement, product catalog |
+| `VIDEO_COMPLETION` | Completed video views |
+| `SALES` | Purchases and add-to-carts, product catalog |
+| `LEADS` | Signups and leads |
+
+**Legacy objectives.** Pinterest replaces `WEB_CONVERSION` and `CATALOG_SALES` with `SALES` and `LEADS` ([migration guide][migration]):
+
+- Pinterest accepts new `WEB_CONVERSION` and `CATALOG_SALES` campaigns only until February 1, 2027.
+- You can still update and run campaigns that were created before that date. Pinterest plans to archive them on April 30, 2027.
+- Use them only when the user asks for them. The ad group rules for them are below.
+
+### What the campaign promotes
+
+`intended_promotion_type` is an optional field of `pinterest_ads_campaigns_create`:
+
+| Value | Promotes | Objectives |
+| --- | --- | --- |
+| `STANDARD_AD` (default) | Pins | All except `WEB_CONVERSION` and `CATALOG_SALES` |
+| `CATALOG` | Product groups of a catalog | `SALES`, `CONSIDERATION` |
+| `LEGACY` | Kept for old campaigns; default for those two objectives | `WEB_CONVERSION`, `CATALOG_SALES` |
+
+You cannot change this field after the campaign is created. Ask the user whether the ads come from Pins or from a catalog before you create a `SALES` or `CONSIDERATION` campaign.
 
 ### CBO vs Non-CBO
 
@@ -40,7 +57,8 @@ Ad Account
 pinterest_ads_campaigns_create(
     ad_account_id="<AD_ACCOUNT_ID>",
     name="Spring Collection 2026",
-    objective_type="WEB_CONVERSION",
+    objective_type="SALES",
+    intended_promotion_type="STANDARD_AD",
     status="PAUSED",
     daily_spend_cap=50000000,
     is_campaign_budget_optimization=true,
@@ -52,11 +70,12 @@ pinterest_ads_campaigns_create(
 
 - `is_flexible_daily_budgets=true` → requires `is_campaign_budget_optimization=true`.
 - `lifetime_spend_cap` → requires `end_time`.
+- Set `daily_spend_cap` or `lifetime_spend_cap`, not both.
 - All spend caps in microcurrency.
 
 ### 2. Create ad group
 
-> **CRITICAL**: This tool sends a direct REST call to the Pinterest API v5 (bypassing SDK models). Pass parameter values exactly as documented — strings as strings, integers as integers.
+> **CRITICAL**: This tool sends your values to the Pinterest API v5 without conversion. Pass parameter values exactly as documented — strings as strings, integers as integers.
 
 > **CRITICAL**: Ad-group parameters depend heavily on the parent campaign's `objective_type`. Follow the objective-specific templates below exactly.
 
@@ -68,10 +87,21 @@ pinterest_ads_campaigns_create(
 | --- | --- | --- | --- |
 | `AWARENESS` | `IMPRESSION` | REQUIRED (integer) | Not needed |
 | `CONSIDERATION` | `CLICKTHROUGH` | REQUIRED (integer) | Not needed |
-| `VIDEO_VIEW` | `VIDEO_V_50_MRC` | Optional | Not needed |
-| `WEB_CONVERSION` | `IMPRESSION` | Optional | **REQUIRED** |
-| `CATALOG_SALES` | `CLICKTHROUGH` | REQUIRED (integer) | Not needed |
-| `WEB_SESSIONS` | `CLICKTHROUGH` | Optional | Not needed |
+| `VIDEO_COMPLETION` | Not documented — see below | Omit: only `AUTOMATIC_BID` works ([API][api]) | Not needed |
+| `SALES` | Not documented — see below | Not listed as required ([API][api]) | **Set the conversion goal** ([migration guide][migration]) |
+| `LEADS` | Not documented — see below | Not listed as required ([API][api]) | **Set the conversion goal** ([migration guide][migration]) |
+| `WEB_CONVERSION` (legacy) | `IMPRESSION` | Optional | **REQUIRED** |
+| `CATALOG_SALES` (legacy) | `CLICKTHROUGH` | REQUIRED (integer) | Not needed |
+
+#### Find the `billable_event` for VIDEO_COMPLETION, SALES, and LEADS
+
+Pinterest's public docs do not say which `billable_event` these objectives take. Do not guess:
+
+1. List the campaigns and find one with the same `objective_type`.
+2. Call `pinterest_ads_ad_groups_list(ad_account_id="<AD_ACCOUNT_ID>", campaign_ids=["<THAT_CAMPAIGN_ID>"])` and use the `billable_event` of its ad groups.
+3. If the account has no such ad group, tell the user that the value is not documented, and ask which one to use. If Pinterest refuses the ad group, show its reason.
+
+You cannot change `billable_event` after the ad group is created, unless the ad group is a draft.
 
 #### Template: CONSIDERATION campaign (simplest, non-CBO)
 
@@ -104,7 +134,71 @@ pinterest_ads_ad_groups_create(
 )
 ```
 
-#### Template: WEB_CONVERSION campaign (requires `optimization_goal_metadata`)
+#### Template: SALES campaign
+
+```python
+pinterest_ads_ad_groups_create(
+    ad_account_id="<AD_ACCOUNT_ID>",
+    name="Sales - Checkout",
+    campaign_id="<CAMPAIGN_ID>",
+    billable_event="<BILLABLE_EVENT>",
+    targeting_spec={"LOCATION": ["US"]},
+    bid_strategy_type="AUTOMATIC_BID",
+    status="PAUSED",
+    optimization_goal_metadata={
+        "conversion_tag_v3_goal_metadata": {
+            "conversion_tag_id": "<CONVERSION_TAG_ID>",
+            "conversion_event": "CHECKOUT",
+            "reporting_event": "CHECKOUT",
+            "attribution_windows": {
+                "click_window_days": 30,
+                "engagement_window_days": 30,
+                "view_window_days": 1,
+            },
+            "cpa_goal_value_in_micro_currency": "<CPA_GOAL>",
+        },
+    },
+)
+```
+
+#### Template: LEADS campaign
+
+Use the SALES template with these goal fields:
+
+```python
+            "conversion_event": "SIGNUP",
+            "reporting_event": "SIGNUP",
+```
+
+**Conversion goal for SALES and LEADS** ([migration guide][migration]). `conversion_event` is what Pinterest optimizes for. `reporting_event` is the tag event that Pinterest maps to that goal:
+
+| Objective | `conversion_event` | `reporting_event` |
+| --- | --- | --- |
+| `SALES` | `CHECKOUT` | `CHECKOUT` |
+| `SALES` | `ADD_TO_CART` | `ADD_TO_CART`, `INITIATE_CHECKOUT`, `ADD_PAYMENT_INFO`, `ADD_TO_WISHLIST`, `CUSTOMIZE_PRODUCT` |
+| `LEADS` | `SIGNUP` | `SIGNUP`, `SUBSCRIBE`, `SUBMIT_APPLICATION`, `START_TRIAL` |
+| `LEADS` | `LEAD` | `LEAD`, `SCHEDULE`, `CONTACT`, `FIND_LOCATION` |
+
+- `conversion_tag_id` is required for these events. Pinterest refuses the ad group without it.
+- Agree the CPA goal with the user, as a string in microcurrency. If you leave it out, the tool sends `"10000000"` ($10).
+
+#### Template: VIDEO_COMPLETION campaign
+
+`AUTOMATIC_BID` is the only bid strategy that Pinterest accepts for this objective. Set the budget on the campaign.
+
+```python
+pinterest_ads_ad_groups_create(
+    ad_account_id="<AD_ACCOUNT_ID>",
+    name="Video Completion - US",
+    campaign_id="<CAMPAIGN_ID>",
+    billable_event="<BILLABLE_EVENT>",
+    targeting_spec={"LOCATION": ["US"]},
+    bid_strategy_type="AUTOMATIC_BID",
+    status="PAUSED",
+)
+```
+
+#### Template: WEB_CONVERSION campaign (legacy — requires `optimization_goal_metadata`)
 
 > **CRITICAL**: WEB_CONVERSION ad groups MUST use `billable_event="IMPRESSION"` (NOT `CLICKTHROUGH`). They MUST provide `optimization_goal_metadata` with the full nested structure shown below.
 
@@ -135,7 +229,7 @@ pinterest_ads_ad_groups_create(
 )
 ```
 
-**`conversion_event` values:** `PAGE_VISIT`, `SIGNUP`, `CHECKOUT`, `CUSTOM`, `VIEW_CATEGORY`, `SEARCH`, `ADD_TO_CART`, `WATCH_VIDEO`, `LEAD`, `APP_INSTALL`.
+**`conversion_event` values:** `CHECKOUT`, `ADD_TO_CART`, `SIGNUP`, `LEAD`, `APP_INSTALL`, `APP_INSTALL_CHECKOUT`, `APP_INSTALL_ADD_TO_CART` ([API][api]).
 
 **`attribution_windows` — only these exact combos are accepted** (click / engage / view):
 
@@ -178,6 +272,8 @@ pinterest_ads_ad_groups_create(
 
 - **CBO campaigns**: Do NOT set `budget_in_micro_currency` on the ad group. Budget is controlled at the campaign level.
 - **Non-CBO campaigns**: `budget_in_micro_currency` is REQUIRED at the ad group level.
+- **`VIDEO_COMPLETION`**: Pinterest treats it as CBO, so set the budget on the campaign ([API][api]).
+- **`SALES` and `LEADS`**: Pinterest's LEADS example sets the budget on the campaign with `is_campaign_budget_optimization=true` ([migration guide][migration]). The docs do not say that CBO is required.
 
 **`bid_strategy_type` values:** `AUTOMATIC_BID`, `MAX_BID`, `TARGET_AVG`.
 
@@ -214,3 +310,6 @@ pinterest_ads_create(
 ```
 
 **`creative_type` values:** `REGULAR`, `VIDEO`, `SHOPPING`, `CAROUSEL`, `MAX_VIDEO`, `SHOP_THE_PIN`, `IDEA`.
+
+[migration]: https://developers.pinterest.com/docs/work-with-ads/try-out-campaign-objective-type-simplification/
+[api]: https://github.com/pinterest/api-description/blob/main/v5/openapi.yaml
